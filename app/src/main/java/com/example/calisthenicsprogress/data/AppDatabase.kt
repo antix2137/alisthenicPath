@@ -7,7 +7,19 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Exercise::class, UserProgress::class, WorkoutSessionEntity::class], version = 5, exportSchema = false)
+@Database(
+    entities = [
+        Exercise::class,
+        UserProgress::class,
+        WorkoutSessionEntity::class,
+        AccountProgressEntity::class,
+        XpEventEntity::class,
+        ExerciseResultEntity::class,
+        AchievementUnlockEntity::class
+    ],
+    version = 6,
+    exportSchema = false
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun progressDao(): ProgressDao
 
@@ -40,13 +52,26 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE `user_progress` ADD COLUMN `masteryStage` TEXT NOT NULL DEFAULT 'UNLEARNED'")
+                database.execSQL("ALTER TABLE `user_progress` ADD COLUMN `awardedMilestonesJson` TEXT NOT NULL DEFAULT '[]'")
+                database.execSQL("ALTER TABLE `workout_sessions` ADD COLUMN `completedFully` INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("UPDATE `user_progress` SET `masteryStage` = CASE WHEN `mastered` = 1 THEN 'MASTERED' WHEN `bestValue` > 0 THEN 'PRACTICED' ELSE 'UNLEARNED' END")
+                database.execSQL("CREATE TABLE IF NOT EXISTS `account_progress` (`id` TEXT NOT NULL, `totalXp` INTEGER NOT NULL, `level` INTEGER NOT NULL, `displayName` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, `updatedAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                database.execSQL("CREATE TABLE IF NOT EXISTS `xp_events` (`eventKey` TEXT NOT NULL, `amount` INTEGER NOT NULL, `reason` TEXT NOT NULL, `relatedId` TEXT NOT NULL, `createdAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`eventKey`))")
+                database.execSQL("CREATE TABLE IF NOT EXISTS `exercise_result_history` (`id` TEXT NOT NULL, `exerciseId` TEXT NOT NULL, `exerciseName` TEXT NOT NULL, `tree` TEXT NOT NULL, `resultValue` INTEGER NOT NULL, `targetValue` INTEGER NOT NULL, `recordedAtEpochMillis` INTEGER NOT NULL, `wasPersonalRecord` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                database.execSQL("CREATE TABLE IF NOT EXISTS `achievement_unlocks` (`achievementId` TEXT NOT NULL, `unlockedAtEpochMillis` INTEGER NOT NULL, `rewardXp` INTEGER NOT NULL, PRIMARY KEY(`achievementId`))")
+            }
+        }
+
         @Volatile private var INSTANCE: AppDatabase? = null
         fun get(context: Context): AppDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
                 "calisthenics-progress.db"
-            ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build().also { INSTANCE = it }
         }
     }
 }
