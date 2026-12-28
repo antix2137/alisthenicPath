@@ -5,3 +5,8 @@
 local.properties
 *.iml
 .DS_Store
+
+google-services.json
+*.jks
+*.keystore
+*firebase-adminsdk*.json
