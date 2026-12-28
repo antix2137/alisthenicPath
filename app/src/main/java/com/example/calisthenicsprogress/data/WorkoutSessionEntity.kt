@@ -1,5 +1,6 @@
 package com.example.calisthenicsprogress.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -12,5 +13,6 @@ data class WorkoutSessionEntity(
     val completedAtEpochMillis: Long,
     val plannedDurationMinutes: Int,
     /** Comma-separated stable skill IDs completed during this session. */
-    val completedSkillIds: String
+    val completedSkillIds: String,
+    @ColumnInfo(defaultValue = "0") val completedFully: Boolean = false
 )
