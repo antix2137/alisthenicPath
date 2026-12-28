@@ -1,0 +1,3830 @@
+{
+  "schema_version": 1,
+  "app_version": "0.2",
+  "total_skills": 125,
+  "distribution": {
+    "PUSH": 33,
+    "PULL": 33,
+    "CORE": 30,
+    "LEGS": 29
+  },
+  "skills": [
+    {
+      "id": "push_001",
+      "name": "Wall Push-up",
+      "category": "PUSH",
+      "order": 1,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "reps",
+      "base_unlock_xp": 10,
+      "equipment": "None",
+      "prerequisites": [],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": []
+    },
+    {
+      "id": "push_002",
+      "name": "Incline Push-up",
+      "category": "PUSH",
+      "order": 2,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "reps",
+      "base_unlock_xp": 10,
+      "equipment": "Bench or sturdy elevated surface",
+      "prerequisites": [
+        "push_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_001"
+        ]
+      ]
+    },
+    {
+      "id": "push_003",
+      "name": "Knee Push-up",
+      "category": "PUSH",
+      "order": 3,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "reps",
+      "base_unlock_xp": 10,
+      "equipment": "None",
+      "prerequisites": [
+        "push_002"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_002"
+        ]
+      ]
+    },
+    {
+      "id": "push_004",
+      "name": "Standard Push-up",
+      "category": "PUSH",
+      "order": 4,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "reps",
+      "base_unlock_xp": 15,
+      "equipment": "None",
+      "prerequisites": [
+        "push_003"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_003"
+        ]
+      ]
+    },
+    {
+      "id": "push_005",
+      "name": "Wide Push-up",
+      "category": "PUSH",
+      "order": 5,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "reps",
+      "base_unlock_xp": 15,
+      "equipment": "None",
+      "prerequisites": [
+        "push_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_004"
+        ]
+      ]
+    },
+    {
+      "id": "push_006",
+      "name": "Close-Grip Push-up",
+      "category": "PUSH",
+      "order": 6,
+      "difficulty": "Beginner",
+      "target": 8,
+      "target_unit": "reps",
+      "base_unlock_xp": 15,
+      "equipment": "None",
+      "prerequisites": [
+        "push_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_004"
+        ]
+      ]
+    },
+    {
+      "id": "push_007",
+      "name": "Diamond Push-up",
+      "category": "PUSH",
+      "order": 7,
+      "difficulty": "Intermediate",
+      "target": 8,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "None",
+      "prerequisites": [
+        "push_005",
+        "push_006"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_005"
+        ],
+        [
+          "push_006"
+        ]
+      ]
+    },
+    {
+      "id": "push_008",
+      "name": "Decline Push-up",
+      "category": "PUSH",
+      "order": 8,
+      "difficulty": "Intermediate",
+      "target": 8,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "Sturdy elevated surface",
+      "prerequisites": [
+        "push_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_004"
+        ]
+      ]
+    },
+    {
+      "id": "push_009",
+      "name": "Pike Push-up",
+      "category": "PUSH",
+      "order": 9,
+      "difficulty": "Intermediate",
+      "target": 8,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "None",
+      "prerequisites": [
+        "push_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_004"
+        ]
+      ]
+    },
+    {
+      "id": "push_010",
+      "name": "Shoulder Tap Push-up",
+      "category": "PUSH",
+      "order": 10,
+      "difficulty": "Intermediate",
+      "target": 10,
+      "target_unit": "alternating_reps",
+      "base_unlock_xp": 20,
+      "equipment": "None",
+      "prerequisites": [
+        "push_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_004"
+        ]
+      ]
+    },
+    {
+      "id": "push_011",
+      "name": "Slow Negative Push-up",
+      "category": "PUSH",
+      "order": 11,
+      "difficulty": "Intermediate",
+      "target": 8,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "None",
+      "prerequisites": [
+        "push_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "push_004"
+        ]
+      ]
+    },
+    {
+      "id": "push_012",
+      "name": "Explosive Push-up",
+      "category": "PUSH",
+      "order": 12,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Clear floor space",
+      "prerequisites": [
+        "push_010",
+        "push_011"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_010",
+          "push_011"
+        ]
+      ]
+    },
+    {
+      "id": "push_013",
+      "name": "Archer Push-up",
+      "category": "PUSH",
+      "order": 13,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "per_side",
+      "base_unlock_xp": 25,
+      "equipment": "None",
+      "prerequisites": [
+        "push_007",
+        "push_012"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_007"
+        ],
+        [
+          "push_012"
+        ]
+      ]
+    },
+    {
+      "id": "push_014",
+      "name": "Pseudo Planche Push-up",
+      "category": "PUSH",
+      "order": 14,
+      "difficulty": "Advanced",
+      "target": 6,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "None",
+      "prerequisites": [
+        "push_013"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_013"
+        ]
+      ]
+    },
+    {
+      "id": "push_015",
+      "name": "Elevated Pike Push-up",
+      "category": "PUSH",
+      "order": 15,
+      "difficulty": "Advanced",
+      "target": 8,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Sturdy elevated surface",
+      "prerequisites": [
+        "push_009"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_009"
+        ]
+      ]
+    },
+    {
+      "id": "push_016",
+      "name": "Korean Push-up",
+      "category": "PUSH",
+      "order": 16,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Parallel bars or stable supports",
+      "prerequisites": [
+        "push_014"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_014"
+        ]
+      ]
+    },
+    {
+      "id": "push_017",
+      "name": "Tiger Bend Push-up",
+      "category": "PUSH",
+      "order": 17,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "None",
+      "prerequisites": [
+        "push_016"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_016"
+        ]
+      ]
+    },
+    {
+      "id": "push_018",
+      "name": "Wall Handstand Hold",
+      "category": "PUSH",
+      "order": 18,
+      "difficulty": "Advanced",
+      "target": 20,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Clear wall space",
+      "prerequisites": [
+        "push_015",
+        "push_017"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_015"
+        ],
+        [
+          "push_017"
+        ]
+      ]
+    },
+    {
+      "id": "push_019",
+      "name": "Wall Handstand Push-up Negative",
+      "category": "PUSH",
+      "order": 19,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "controlled_reps",
+      "base_unlock_xp": 30,
+      "equipment": "Wall and clear padded area",
+      "prerequisites": [
+        "push_018"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_018"
+        ]
+      ]
+    },
+    {
+      "id": "push_020",
+      "name": "Wall Handstand Push-up",
+      "category": "PUSH",
+      "order": 20,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Wall and clear padded area",
+      "prerequisites": [
+        "push_019"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_019"
+        ]
+      ]
+    },
+    {
+      "id": "push_021",
+      "name": "Freestanding Handstand Hold",
+      "category": "PUSH",
+      "order": 21,
+      "difficulty": "Elite",
+      "target": 10,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Qualified supervision and clear area",
+      "prerequisites": [
+        "push_018"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_018"
+        ]
+      ]
+    },
+    {
+      "id": "push_022",
+      "name": "Handstand Shoulder Tap",
+      "category": "PUSH",
+      "order": 22,
+      "difficulty": "Elite",
+      "target": 5,
+      "target_unit": "per_side",
+      "base_unlock_xp": 30,
+      "equipment": "Qualified supervision and clear area",
+      "prerequisites": [
+        "push_021"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_021"
+        ]
+      ]
+    },
+    {
+      "id": "push_023",
+      "name": "Elevated Planche Lean",
+      "category": "PUSH",
+      "order": 23,
+      "difficulty": "Advanced",
+      "target": 15,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Stable parallettes or supports",
+      "prerequisites": [
+        "push_014"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_014"
+        ]
+      ]
+    },
+    {
+      "id": "push_024",
+      "name": "Planche Lean",
+      "category": "PUSH",
+      "order": 24,
+      "difficulty": "Advanced",
+      "target": 15,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Stable parallettes or supports",
+      "prerequisites": [
+        "push_023"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_023"
+        ]
+      ]
+    },
+    {
+      "id": "push_025",
+      "name": "Tuck Planche",
+      "category": "PUSH",
+      "order": 25,
+      "difficulty": "Elite",
+      "target": 5,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Stable parallettes and qualified supervision",
+      "prerequisites": [
+        "push_024"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_024"
+        ]
+      ]
+    },
+    {
+      "id": "push_026",
+      "name": "Advanced Tuck Planche",
+      "category": "PUSH",
+      "order": 26,
+      "difficulty": "Elite",
+      "target": 5,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Stable parallettes and qualified supervision",
+      "prerequisites": [
+        "push_025"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_025"
+        ]
+      ]
+    },
+    {
+      "id": "push_027",
+      "name": "Straddle Planche",
+      "category": "PUSH",
+      "order": 27,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Qualified coaching and specialist equipment",
+      "prerequisites": [
+        "push_026"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_026"
+        ]
+      ]
+    },
+    {
+      "id": "push_028",
+      "name": "Full Planche",
+      "category": "PUSH",
+      "order": 28,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Qualified coaching and specialist equipment",
+      "prerequisites": [
+        "push_027"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_027"
+        ]
+      ]
+    },
+    {
+      "id": "push_029",
+      "name": "One Arm Push-up",
+      "category": "PUSH",
+      "order": 29,
+      "difficulty": "Elite",
+      "target": 1,
+      "target_unit": "per_side",
+      "base_unlock_xp": 30,
+      "equipment": "None",
+      "prerequisites": [
+        "push_013"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_013"
+        ]
+      ]
+    },
+    {
+      "id": "push_030",
+      "name": "Handstand Push-up",
+      "category": "PUSH",
+      "order": 30,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Qualified supervision and clear area",
+      "prerequisites": [
+        "push_020"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_020"
+        ]
+      ]
+    },
+    {
+      "id": "push_031",
+      "name": "Deficit Handstand Push-up",
+      "category": "PUSH",
+      "order": 31,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Qualified supervision and specialist equipment",
+      "prerequisites": [
+        "push_030"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_030"
+        ]
+      ]
+    },
+    {
+      "id": "push_032",
+      "name": "Planche Push-up",
+      "category": "PUSH",
+      "order": 32,
+      "difficulty": "Elite",
+      "target": 1,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Qualified coaching and specialist equipment",
+      "prerequisites": [
+        "push_028",
+        "push_031"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_028",
+          "push_031"
+        ]
+      ]
+    },
+    {
+      "id": "push_033",
+      "name": "One Arm Handstand",
+      "category": "PUSH",
+      "order": 33,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Qualified coaching and specialist equipment",
+      "prerequisites": [
+        "push_021"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "push_021"
+        ]
+      ]
+    },
+    {
+      "id": "pull_001",
+      "name": "Active Hang",
+      "category": "PULL",
+      "order": 1,
+      "difficulty": "Beginner",
+      "target": 15,
+      "target_unit": "seconds",
+      "base_unlock_xp": 10,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": []
+    },
+    {
+      "id": "pull_002",
+      "name": "Dead Hang",
+      "category": "PULL",
+      "order": 2,
+      "difficulty": "Beginner",
+      "target": 20,
+      "target_unit": "seconds",
+      "base_unlock_xp": 10,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_001"
+        ]
+      ]
+    },
+    {
+      "id": "pull_003",
+      "name": "Scapular Pull-up",
+      "category": "PULL",
+      "order": 3,
+      "difficulty": "Beginner",
+      "target": 8,
+      "target_unit": "reps",
+      "base_unlock_xp": 10,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_002"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_002"
+        ]
+      ]
+    },
+    {
+      "id": "pull_004",
+      "name": "Australian Row",
+      "category": "PULL",
+      "order": 4,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "reps",
+      "base_unlock_xp": 15,
+      "equipment": "Secure low bar or suspension trainer",
+      "prerequisites": [
+        "pull_003"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_003"
+        ]
+      ]
+    },
+    {
+      "id": "pull_005",
+      "name": "Negative Pull-up",
+      "category": "PULL",
+      "order": 5,
+      "difficulty": "Beginner",
+      "target": 5,
+      "target_unit": "controlled_reps",
+      "base_unlock_xp": 15,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_004"
+        ]
+      ]
+    },
+    {
+      "id": "pull_006",
+      "name": "Chin-up",
+      "category": "PULL",
+      "order": 6,
+      "difficulty": "Intermediate",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 15,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_005"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_005"
+        ]
+      ]
+    },
+    {
+      "id": "pull_007",
+      "name": "Pull-up",
+      "category": "PULL",
+      "order": 7,
+      "difficulty": "Intermediate",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_006"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_006"
+        ]
+      ]
+    },
+    {
+      "id": "pull_008",
+      "name": "Close-Grip Chin-up",
+      "category": "PULL",
+      "order": 8,
+      "difficulty": "Intermediate",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_006"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_006"
+        ]
+      ]
+    },
+    {
+      "id": "pull_009",
+      "name": "Wide Pull-up",
+      "category": "PULL",
+      "order": 9,
+      "difficulty": "Intermediate",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_007"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_007"
+        ]
+      ]
+    },
+    {
+      "id": "pull_010",
+      "name": "Mixed-Grip Pull-up",
+      "category": "PULL",
+      "order": 10,
+      "difficulty": "Intermediate",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_007"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_007"
+        ]
+      ]
+    },
+    {
+      "id": "pull_011",
+      "name": "L-Sit Hang",
+      "category": "PULL",
+      "order": 11,
+      "difficulty": "Intermediate",
+      "target": 10,
+      "target_unit": "seconds",
+      "base_unlock_xp": 20,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_007"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_007"
+        ]
+      ]
+    },
+    {
+      "id": "pull_012",
+      "name": "Commando Pull-up",
+      "category": "PULL",
+      "order": 12,
+      "difficulty": "Intermediate",
+      "target": 5,
+      "target_unit": "per_side",
+      "base_unlock_xp": 25,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_009"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "pull_009"
+        ]
+      ]
+    },
+    {
+      "id": "pull_013",
+      "name": "Archer Pull-up",
+      "category": "PULL",
+      "order": 13,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "per_side",
+      "base_unlock_xp": 25,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_009"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_009"
+        ]
+      ]
+    },
+    {
+      "id": "pull_014",
+      "name": "Typewriter Pull-up",
+      "category": "PULL",
+      "order": 14,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_013"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_013"
+        ]
+      ]
+    },
+    {
+      "id": "pull_015",
+      "name": "Chest-to-Bar Pull-up",
+      "category": "PULL",
+      "order": 15,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_009",
+        "pull_010"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_009"
+        ],
+        [
+          "pull_010"
+        ]
+      ]
+    },
+    {
+      "id": "pull_016",
+      "name": "Explosive Pull-up",
+      "category": "PULL",
+      "order": 16,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_015"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_015"
+        ]
+      ]
+    },
+    {
+      "id": "pull_017",
+      "name": "High Pull-up",
+      "category": "PULL",
+      "order": 17,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_016"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_016"
+        ]
+      ]
+    },
+    {
+      "id": "pull_018",
+      "name": "Muscle-up Transition",
+      "category": "PULL",
+      "order": 18,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "controlled_reps",
+      "base_unlock_xp": 30,
+      "equipment": "Secure bar and qualified coaching",
+      "prerequisites": [
+        "pull_017"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_017"
+        ]
+      ]
+    },
+    {
+      "id": "pull_019",
+      "name": "Bar Muscle-up",
+      "category": "PULL",
+      "order": 19,
+      "difficulty": "Elite",
+      "target": 1,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Secure bar and qualified coaching",
+      "prerequisites": [
+        "pull_018"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_018"
+        ]
+      ]
+    },
+    {
+      "id": "pull_020",
+      "name": "Strict Bar Muscle-up",
+      "category": "PULL",
+      "order": 20,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Secure bar and qualified coaching",
+      "prerequisites": [
+        "pull_019"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_019"
+        ]
+      ]
+    },
+    {
+      "id": "pull_021",
+      "name": "Tuck Front Lever",
+      "category": "PULL",
+      "order": 21,
+      "difficulty": "Advanced",
+      "target": 10,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_007",
+        "pull_011"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_007"
+        ],
+        [
+          "pull_011"
+        ]
+      ]
+    },
+    {
+      "id": "pull_022",
+      "name": "Advanced Tuck Front Lever",
+      "category": "PULL",
+      "order": 22,
+      "difficulty": "Advanced",
+      "target": 8,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "pull_021"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_021"
+        ]
+      ]
+    },
+    {
+      "id": "pull_023",
+      "name": "One Leg Front Lever",
+      "category": "PULL",
+      "order": 23,
+      "difficulty": "Elite",
+      "target": 5,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar and coaching",
+      "prerequisites": [
+        "pull_022"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_022"
+        ]
+      ]
+    },
+    {
+      "id": "pull_024",
+      "name": "Straddle Front Lever",
+      "category": "PULL",
+      "order": 24,
+      "difficulty": "Elite",
+      "target": 5,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar and coaching",
+      "prerequisites": [
+        "pull_023"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_023"
+        ]
+      ]
+    },
+    {
+      "id": "pull_025",
+      "name": "Full Front Lever",
+      "category": "PULL",
+      "order": 25,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar and coaching",
+      "prerequisites": [
+        "pull_024"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_024"
+        ]
+      ]
+    },
+    {
+      "id": "pull_026",
+      "name": "Front Lever Raise",
+      "category": "PULL",
+      "order": 26,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar and coaching",
+      "prerequisites": [
+        "pull_025"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_025"
+        ]
+      ]
+    },
+    {
+      "id": "pull_027",
+      "name": "Back Lever Tuck",
+      "category": "PULL",
+      "order": 27,
+      "difficulty": "Advanced",
+      "target": 10,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Secure rings or bar",
+      "prerequisites": [
+        "pull_007"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_007"
+        ]
+      ]
+    },
+    {
+      "id": "pull_028",
+      "name": "Advanced Tuck Back Lever",
+      "category": "PULL",
+      "order": 28,
+      "difficulty": "Advanced",
+      "target": 8,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Secure rings or bar",
+      "prerequisites": [
+        "pull_027"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_027"
+        ]
+      ]
+    },
+    {
+      "id": "pull_029",
+      "name": "Straddle Back Lever",
+      "category": "PULL",
+      "order": 29,
+      "difficulty": "Elite",
+      "target": 5,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Secure rings or bar and coaching",
+      "prerequisites": [
+        "pull_028"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_028"
+        ]
+      ]
+    },
+    {
+      "id": "pull_030",
+      "name": "Full Back Lever",
+      "category": "PULL",
+      "order": 30,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Secure rings or bar and coaching",
+      "prerequisites": [
+        "pull_029"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_029"
+        ]
+      ]
+    },
+    {
+      "id": "pull_031",
+      "name": "One Arm Chin-up",
+      "category": "PULL",
+      "order": 31,
+      "difficulty": "Elite",
+      "target": 1,
+      "target_unit": "per_side",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar and qualified coaching",
+      "prerequisites": [
+        "pull_020"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_020"
+        ]
+      ]
+    },
+    {
+      "id": "pull_032",
+      "name": "One Arm Pull-up",
+      "category": "PULL",
+      "order": 32,
+      "difficulty": "Elite",
+      "target": 1,
+      "target_unit": "per_side",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar and qualified coaching",
+      "prerequisites": [
+        "pull_031"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_031"
+        ]
+      ]
+    },
+    {
+      "id": "pull_033",
+      "name": "Front Lever Pull-up",
+      "category": "PULL",
+      "order": 33,
+      "difficulty": "Elite",
+      "target": 1,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar and qualified coaching",
+      "prerequisites": [
+        "pull_025",
+        "pull_020"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "pull_025"
+        ],
+        [
+          "pull_020"
+        ]
+      ]
+    },
+    {
+      "id": "core_001",
+      "name": "Basic Plank",
+      "category": "CORE",
+      "order": 1,
+      "difficulty": "Beginner",
+      "target": 30,
+      "target_unit": "seconds",
+      "base_unlock_xp": 10,
+      "equipment": "Mat",
+      "prerequisites": [],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": []
+    },
+    {
+      "id": "core_002",
+      "name": "Side Plank",
+      "category": "CORE",
+      "order": 2,
+      "difficulty": "Beginner",
+      "target": 20,
+      "target_unit": "seconds_per_side",
+      "base_unlock_xp": 10,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_001"
+        ]
+      ]
+    },
+    {
+      "id": "core_003",
+      "name": "Dead Bug",
+      "category": "CORE",
+      "order": 3,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "per_side",
+      "base_unlock_xp": 10,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_001"
+        ]
+      ]
+    },
+    {
+      "id": "core_004",
+      "name": "Hollow Body Hold",
+      "category": "CORE",
+      "order": 4,
+      "difficulty": "Beginner",
+      "target": 20,
+      "target_unit": "seconds",
+      "base_unlock_xp": 15,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_003"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_003"
+        ]
+      ]
+    },
+    {
+      "id": "core_005",
+      "name": "Reverse Plank",
+      "category": "CORE",
+      "order": 5,
+      "difficulty": "Beginner",
+      "target": 20,
+      "target_unit": "seconds",
+      "base_unlock_xp": 15,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_001"
+        ]
+      ]
+    },
+    {
+      "id": "core_006",
+      "name": "Bird Dog",
+      "category": "CORE",
+      "order": 6,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "per_side",
+      "base_unlock_xp": 15,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_003"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_003"
+        ]
+      ]
+    },
+    {
+      "id": "core_007",
+      "name": "Lying Leg Raise",
+      "category": "CORE",
+      "order": 7,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_004",
+        "core_006"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_004"
+        ],
+        [
+          "core_006"
+        ]
+      ]
+    },
+    {
+      "id": "core_008",
+      "name": "Reverse Crunch",
+      "category": "CORE",
+      "order": 8,
+      "difficulty": "Beginner",
+      "target": 12,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_007"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_007"
+        ]
+      ]
+    },
+    {
+      "id": "core_009",
+      "name": "Mountain Climber",
+      "category": "CORE",
+      "order": 9,
+      "difficulty": "Beginner",
+      "target": 20,
+      "target_unit": "alternating_reps",
+      "base_unlock_xp": 20,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_003"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_003"
+        ]
+      ]
+    },
+    {
+      "id": "core_010",
+      "name": "V-Sit Tuck Hold",
+      "category": "CORE",
+      "order": 10,
+      "difficulty": "Intermediate",
+      "target": 10,
+      "target_unit": "seconds",
+      "base_unlock_xp": 20,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_004"
+        ]
+      ]
+    },
+    {
+      "id": "core_011",
+      "name": "Hanging Knee Raise",
+      "category": "CORE",
+      "order": 11,
+      "difficulty": "Intermediate",
+      "target": 10,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "core_007",
+        "core_002"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_007"
+        ],
+        [
+          "core_002"
+        ]
+      ]
+    },
+    {
+      "id": "core_012",
+      "name": "Hanging Leg Raise",
+      "category": "CORE",
+      "order": 12,
+      "difficulty": "Intermediate",
+      "target": 8,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "core_011"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_011"
+        ]
+      ]
+    },
+    {
+      "id": "core_013",
+      "name": "Toes-to-Bar",
+      "category": "CORE",
+      "order": 13,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "core_012"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_012"
+        ]
+      ]
+    },
+    {
+      "id": "core_014",
+      "name": "L-Sit Tuck",
+      "category": "CORE",
+      "order": 14,
+      "difficulty": "Intermediate",
+      "target": 10,
+      "target_unit": "seconds",
+      "base_unlock_xp": 25,
+      "equipment": "Stable parallettes or supports",
+      "prerequisites": [
+        "core_004",
+        "core_011"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_004"
+        ],
+        [
+          "core_011"
+        ]
+      ]
+    },
+    {
+      "id": "core_015",
+      "name": "Advanced Tuck L-Sit",
+      "category": "CORE",
+      "order": 15,
+      "difficulty": "Intermediate",
+      "target": 10,
+      "target_unit": "seconds",
+      "base_unlock_xp": 25,
+      "equipment": "Stable parallettes or supports",
+      "prerequisites": [
+        "core_014"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_014"
+        ]
+      ]
+    },
+    {
+      "id": "core_016",
+      "name": "Full L-Sit",
+      "category": "CORE",
+      "order": 16,
+      "difficulty": "Advanced",
+      "target": 10,
+      "target_unit": "seconds",
+      "base_unlock_xp": 25,
+      "equipment": "Stable parallettes or supports",
+      "prerequisites": [
+        "core_015"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_015"
+        ]
+      ]
+    },
+    {
+      "id": "core_017",
+      "name": "V-Sit",
+      "category": "CORE",
+      "order": 17,
+      "difficulty": "Elite",
+      "target": 5,
+      "target_unit": "seconds",
+      "base_unlock_xp": 25,
+      "equipment": "Stable parallettes and coaching",
+      "prerequisites": [
+        "core_016"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_016"
+        ]
+      ]
+    },
+    {
+      "id": "core_018",
+      "name": "Dragon Flag Negative",
+      "category": "CORE",
+      "order": 18,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "controlled_reps",
+      "base_unlock_xp": 30,
+      "equipment": "Stable bench and coaching",
+      "prerequisites": [
+        "core_017"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_017"
+        ]
+      ]
+    },
+    {
+      "id": "core_019",
+      "name": "Dragon Flag",
+      "category": "CORE",
+      "order": 19,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Stable bench and coaching",
+      "prerequisites": [
+        "core_018"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_018"
+        ]
+      ]
+    },
+    {
+      "id": "core_020",
+      "name": "Windshield Wipers",
+      "category": "CORE",
+      "order": 20,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "per_side",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar",
+      "prerequisites": [
+        "core_012"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_012"
+        ]
+      ]
+    },
+    {
+      "id": "core_021",
+      "name": "Human Flag Tuck",
+      "category": "CORE",
+      "order": 21,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Purpose-built secure vertical bar and coaching",
+      "prerequisites": [
+        "core_010",
+        "pull_007",
+        "core_014"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_010",
+          "pull_007"
+        ],
+        [
+          "core_014",
+          "pull_007"
+        ]
+      ]
+    },
+    {
+      "id": "core_022",
+      "name": "Human Flag Advanced Tuck",
+      "category": "CORE",
+      "order": 22,
+      "difficulty": "Elite",
+      "target": 5,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Purpose-built secure vertical bar and coaching",
+      "prerequisites": [
+        "core_021"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_021"
+        ]
+      ]
+    },
+    {
+      "id": "core_023",
+      "name": "Human Flag One Leg",
+      "category": "CORE",
+      "order": 23,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Purpose-built secure vertical bar and coaching",
+      "prerequisites": [
+        "core_022"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_022"
+        ]
+      ]
+    },
+    {
+      "id": "core_024",
+      "name": "Human Flag Straddle",
+      "category": "CORE",
+      "order": 24,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Purpose-built secure vertical bar and coaching",
+      "prerequisites": [
+        "core_023"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_023"
+        ]
+      ]
+    },
+    {
+      "id": "core_025",
+      "name": "Human Flag",
+      "category": "CORE",
+      "order": 25,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Purpose-built secure vertical bar and coaching",
+      "prerequisites": [
+        "core_024"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_024"
+        ]
+      ]
+    },
+    {
+      "id": "core_026",
+      "name": "Hanging Windshield Wipers",
+      "category": "CORE",
+      "order": 26,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "per_side",
+      "base_unlock_xp": 30,
+      "equipment": "Secure pull-up bar and coaching",
+      "prerequisites": [
+        "core_020",
+        "core_025"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_020"
+        ],
+        [
+          "core_025"
+        ]
+      ]
+    },
+    {
+      "id": "core_027",
+      "name": "Compression Hold",
+      "category": "CORE",
+      "order": 27,
+      "difficulty": "Advanced",
+      "target": 15,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_004"
+        ]
+      ]
+    },
+    {
+      "id": "core_028",
+      "name": "Pancake Compression",
+      "category": "CORE",
+      "order": 28,
+      "difficulty": "Advanced",
+      "target": 10,
+      "target_unit": "seconds",
+      "base_unlock_xp": 30,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_027"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_027"
+        ]
+      ]
+    },
+    {
+      "id": "core_029",
+      "name": "Hollow Body Rock",
+      "category": "CORE",
+      "order": 29,
+      "difficulty": "Intermediate",
+      "target": 15,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Mat",
+      "prerequisites": [
+        "core_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "core_004"
+        ]
+      ]
+    },
+    {
+      "id": "core_030",
+      "name": "V-Sit to L-Sit Transition",
+      "category": "CORE",
+      "order": 30,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Stable parallettes and coaching",
+      "prerequisites": [
+        "core_017",
+        "core_014"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "core_017"
+        ],
+        [
+          "core_014"
+        ]
+      ]
+    },
+    {
+      "id": "legs_001",
+      "name": "Bodyweight Squat",
+      "category": "LEGS",
+      "order": 1,
+      "difficulty": "Beginner",
+      "target": 15,
+      "target_unit": "reps",
+      "base_unlock_xp": 10,
+      "equipment": "None",
+      "prerequisites": [],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": []
+    },
+    {
+      "id": "legs_002",
+      "name": "Reverse Lunge",
+      "category": "LEGS",
+      "order": 2,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 10,
+      "equipment": "None",
+      "prerequisites": [
+        "legs_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_001"
+        ]
+      ]
+    },
+    {
+      "id": "legs_003",
+      "name": "Forward Lunge",
+      "category": "LEGS",
+      "order": 3,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 10,
+      "equipment": "None",
+      "prerequisites": [
+        "legs_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_001"
+        ]
+      ]
+    },
+    {
+      "id": "legs_004",
+      "name": "Glute Bridge",
+      "category": "LEGS",
+      "order": 4,
+      "difficulty": "Beginner",
+      "target": 15,
+      "target_unit": "reps",
+      "base_unlock_xp": 15,
+      "equipment": "Mat",
+      "prerequisites": [
+        "legs_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_001"
+        ]
+      ]
+    },
+    {
+      "id": "legs_005",
+      "name": "Calf Raise",
+      "category": "LEGS",
+      "order": 5,
+      "difficulty": "Beginner",
+      "target": 20,
+      "target_unit": "reps",
+      "base_unlock_xp": 15,
+      "equipment": "Stable support optional",
+      "prerequisites": [
+        "legs_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_001"
+        ]
+      ]
+    },
+    {
+      "id": "legs_006",
+      "name": "Wall Sit",
+      "category": "LEGS",
+      "order": 6,
+      "difficulty": "Beginner",
+      "target": 30,
+      "target_unit": "seconds",
+      "base_unlock_xp": 15,
+      "equipment": "Wall",
+      "prerequisites": [
+        "legs_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_001"
+        ]
+      ]
+    },
+    {
+      "id": "legs_007",
+      "name": "Split Squat",
+      "category": "LEGS",
+      "order": 7,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 20,
+      "equipment": "None",
+      "prerequisites": [
+        "legs_002",
+        "legs_003"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_002"
+        ],
+        [
+          "legs_003"
+        ]
+      ]
+    },
+    {
+      "id": "legs_008",
+      "name": "Bulgarian Split Squat",
+      "category": "LEGS",
+      "order": 8,
+      "difficulty": "Intermediate",
+      "target": 8,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 20,
+      "equipment": "Stable bench or chair",
+      "prerequisites": [
+        "legs_007"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_007"
+        ]
+      ]
+    },
+    {
+      "id": "legs_009",
+      "name": "Step-up",
+      "category": "LEGS",
+      "order": 9,
+      "difficulty": "Beginner",
+      "target": 10,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 20,
+      "equipment": "Stable low step",
+      "prerequisites": [
+        "legs_001",
+        "legs_002"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_001"
+        ],
+        [
+          "legs_002"
+        ]
+      ]
+    },
+    {
+      "id": "legs_010",
+      "name": "Single Leg Glute Bridge",
+      "category": "LEGS",
+      "order": 10,
+      "difficulty": "Intermediate",
+      "target": 8,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 20,
+      "equipment": "Mat",
+      "prerequisites": [
+        "legs_004"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_004"
+        ]
+      ]
+    },
+    {
+      "id": "legs_011",
+      "name": "Jump Squat",
+      "category": "LEGS",
+      "order": 11,
+      "difficulty": "Intermediate",
+      "target": 8,
+      "target_unit": "reps",
+      "base_unlock_xp": 20,
+      "equipment": "Clear landing area",
+      "prerequisites": [
+        "legs_001"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_001"
+        ]
+      ]
+    },
+    {
+      "id": "legs_012",
+      "name": "Skater Squat",
+      "category": "LEGS",
+      "order": 12,
+      "difficulty": "Intermediate",
+      "target": 5,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 25,
+      "equipment": "Stable support optional",
+      "prerequisites": [
+        "legs_008",
+        "legs_011"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_008"
+        ],
+        [
+          "legs_011"
+        ]
+      ]
+    },
+    {
+      "id": "legs_013",
+      "name": "Assisted Pistol Squat",
+      "category": "LEGS",
+      "order": 13,
+      "difficulty": "Intermediate",
+      "target": 5,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 25,
+      "equipment": "Stable support",
+      "prerequisites": [
+        "legs_007",
+        "legs_012"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_007"
+        ],
+        [
+          "legs_012"
+        ]
+      ]
+    },
+    {
+      "id": "legs_014",
+      "name": "Pistol Squat",
+      "category": "LEGS",
+      "order": 14,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 25,
+      "equipment": "Clear space",
+      "prerequisites": [
+        "legs_013"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_013"
+        ]
+      ]
+    },
+    {
+      "id": "legs_015",
+      "name": "Shrimp Squat",
+      "category": "LEGS",
+      "order": 15,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 25,
+      "equipment": "Clear space",
+      "prerequisites": [
+        "legs_013",
+        "legs_014"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_013"
+        ],
+        [
+          "legs_014"
+        ]
+      ]
+    },
+    {
+      "id": "legs_016",
+      "name": "Nordic Curl Negative",
+      "category": "LEGS",
+      "order": 16,
+      "difficulty": "Advanced",
+      "target": 3,
+      "target_unit": "controlled_reps",
+      "base_unlock_xp": 25,
+      "equipment": "Secure ankle anchor and coaching",
+      "prerequisites": [
+        "legs_008"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_008"
+        ]
+      ]
+    },
+    {
+      "id": "legs_017",
+      "name": "Nordic Hamstring Curl",
+      "category": "LEGS",
+      "order": 17,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "reps",
+      "base_unlock_xp": 25,
+      "equipment": "Secure ankle anchor and coaching",
+      "prerequisites": [
+        "legs_016"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_016"
+        ]
+      ]
+    },
+    {
+      "id": "legs_018",
+      "name": "Cossack Squat",
+      "category": "LEGS",
+      "order": 18,
+      "difficulty": "Intermediate",
+      "target": 8,
+      "target_unit": "per_side",
+      "base_unlock_xp": 30,
+      "equipment": "Clear space",
+      "prerequisites": [
+        "legs_007"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_007"
+        ]
+      ]
+    },
+    {
+      "id": "legs_019",
+      "name": "Single Leg Calf Raise",
+      "category": "LEGS",
+      "order": 19,
+      "difficulty": "Intermediate",
+      "target": 15,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 30,
+      "equipment": "Stable support optional",
+      "prerequisites": [
+        "legs_005"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_005"
+        ]
+      ]
+    },
+    {
+      "id": "legs_020",
+      "name": "Sissy Squat",
+      "category": "LEGS",
+      "order": 20,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Stable support and coaching",
+      "prerequisites": [
+        "legs_007"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_007"
+        ]
+      ]
+    },
+    {
+      "id": "legs_021",
+      "name": "Broad Jump",
+      "category": "LEGS",
+      "order": 21,
+      "difficulty": "Intermediate",
+      "target": 5,
+      "target_unit": "reps",
+      "base_unlock_xp": 30,
+      "equipment": "Clear landing area",
+      "prerequisites": [
+        "legs_011"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": false,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": true,
+      "review_label": "GENERAL_FORM_AWARENESS",
+      "training_note": "Use a comfortable, controlled version; stop if painful and request coaching feedback if unsure.",
+      "prerequisite_groups": [
+        [
+          "legs_011"
+        ]
+      ]
+    },
+    {
+      "id": "legs_022",
+      "name": "Single Leg Box Squat",
+      "category": "LEGS",
+      "order": 22,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 30,
+      "equipment": "Stable bench or box",
+      "prerequisites": [
+        "legs_007"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_007"
+        ]
+      ]
+    },
+    {
+      "id": "legs_023",
+      "name": "Assisted One Leg Squat",
+      "category": "LEGS",
+      "order": 23,
+      "difficulty": "Advanced",
+      "target": 5,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 30,
+      "equipment": "Stable support",
+      "prerequisites": [
+        "legs_022"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_022"
+        ]
+      ]
+    },
+    {
+      "id": "legs_024",
+      "name": "Full Shrimp Squat",
+      "category": "LEGS",
+      "order": 24,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 30,
+      "equipment": "Clear space and coaching",
+      "prerequisites": [
+        "legs_015"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_015"
+        ]
+      ]
+    },
+    {
+      "id": "legs_025",
+      "name": "Dragon Pistol Squat",
+      "category": "LEGS",
+      "order": 25,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 30,
+      "equipment": "Clear space and coaching",
+      "prerequisites": [
+        "legs_014",
+        "legs_024"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_014"
+        ],
+        [
+          "legs_024"
+        ]
+      ]
+    },
+    {
+      "id": "legs_026",
+      "name": "Single Leg Nordic Curl",
+      "category": "LEGS",
+      "order": 26,
+      "difficulty": "Elite",
+      "target": 1,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 30,
+      "equipment": "Secure ankle anchor and coaching",
+      "prerequisites": [
+        "legs_017"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_017"
+        ]
+      ]
+    },
+    {
+      "id": "legs_027",
+      "name": "Pistol Squat Hold",
+      "category": "LEGS",
+      "order": 27,
+      "difficulty": "Advanced",
+      "target": 10,
+      "target_unit": "seconds_per_leg",
+      "base_unlock_xp": 30,
+      "equipment": "Clear space",
+      "prerequisites": [
+        "legs_014"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_014"
+        ]
+      ]
+    },
+    {
+      "id": "legs_028",
+      "name": "Skater Squat Hold",
+      "category": "LEGS",
+      "order": 28,
+      "difficulty": "Advanced",
+      "target": 10,
+      "target_unit": "seconds_per_leg",
+      "base_unlock_xp": 30,
+      "equipment": "Clear space",
+      "prerequisites": [
+        "legs_012"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_012"
+        ]
+      ]
+    },
+    {
+      "id": "legs_029",
+      "name": "Single Leg Squat Jump",
+      "category": "LEGS",
+      "order": 29,
+      "difficulty": "Elite",
+      "target": 3,
+      "target_unit": "per_leg",
+      "base_unlock_xp": 30,
+      "equipment": "Clear landing area and coaching",
+      "prerequisites": [
+        "legs_021",
+        "legs_011"
+      ],
+      "mastery_thresholds": {
+        "PRACTICED": 0.5,
+        "ADVANCED": 0.75,
+        "MASTERED": 1.0
+      },
+      "requires_both_sides": true,
+      "requires_technique_review": true,
+      "target_is_mastery_benchmark": true,
+      "auto_workout_eligible": false,
+      "review_label": "COACH_REVIEW_REQUIRED",
+      "training_note": "Reference entry only; do not auto-prescribe or attempt without qualified coaching and appropriate preparation.",
+      "prerequisite_groups": [
+        [
+          "legs_021"
+        ],
+        [
+          "legs_011"
+        ]
+      ]
+    }
+  ],
+  "catalogue_guidance": {
+    "purpose": "Progress tracking catalogue, not an individualized training prescription.",
+    "mastery_targets_are_prescriptions": false,
+    "auto_workout_policy": "Only unlocked BEGINNER and INTERMEDIATE entries may be selected automatically. ADVANCED and ELITE entries are reference-only until reviewed by a qualified coach.",
+    "general_safety_note": "Use comfortable, controlled movement; stop if something hurts, and ask a qualified coach to review unfamiliar or difficult movements.",
+    "prerequisite_graph_status": "PROVISIONAL_LINEAR_SCAFFOLD",
+    "prerequisite_graph_note": "Current prerequisite links are a temporary within-category scaffold, not a validated progression plan. Replace with a coach-reviewed branching graph before release."
+  }
+}

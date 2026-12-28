@@ -1,0 +1,2 @@
+id,name,tree,orderIndex,targetValue,targetUnit,description,prerequisiteId,crossTreeRequirement
+example-push-01,Example skill,Push,1,10,reps,Short original description,,

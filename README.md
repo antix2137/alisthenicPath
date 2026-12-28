@@ -1,46 +1,37 @@
-# Calisthenics Path
+# Calisthenics Path 0.2 — Android source
 
-**Offline-first Android app for calisthenics skill progression, workout planning, and training history.**
+An original offline-first Android calisthenics skill tracker. The project is inspired by the general idea of skill-tree fitness apps; it does not contain proprietary Awaken source code, artwork, videos or verified official exercise standards.
 
-Calisthenics Path organizes training into four skill paths — Push, Pull, Core, and Legs — and helps users track mastery over time.
+## Included in this source snapshot
 
-> **Project status:** active development. The Android MVP and the separate version 0.2 feature prebuild are not yet fully integrated into one release-ready application. No verified APK is currently available.
+- Four skill paths: PUSH, PULL, CORE and LEGS.
+- Bundled offline catalogue of 125 stable skill IDs: 33 PUSH, 33 PULL, 30 CORE and 29 LEGS.
+- Branching prerequisite groups: all prerequisites inside one group are required (AND); separate groups are alternatives (OR).
+- Cross-tree prerequisites where a movement reasonably depends on another path.
+- Skill detail metadata: difficulty, benchmark target, equipment, mastery thresholds, both-side flag, technique-review label and training note.
+- Locked / available / mastered states, progress logging and local persistence.
+- Workout generator using unlocked, workout-eligible BEGINNER / INTERMEDIATE skills; advanced and elite skills are not automatically selected.
+- Session controls: warm-up/cool-down estimates, sets, work labels, rest intervals and countdown timer.
+- Local workout session history, including partial sessions.
+- Room migrations 2→3→4→5 and a first-import mapping from the previous 32-skill prototype IDs to stable 0.2 IDs.
+- Existing progress is stored separately from catalogue metadata and is not intentionally cleared by the included migrations.
 
-## Product direction
-- Polished minimalist interface: black, dark purple, and neon-violet accents.
-- Six main areas: Home, Skills, Workout, Stats, AI Form, and Profile.
-- Skill progression with prerequisites, mastery stages, XP, and levels.
-- Offline-first data storage with Room.
-- Workout generation and session history.
-- On-device-first form feedback, with explicit camera/media permissions.
+## Build environment
 
-## Skill catalogue target
-| Path | Skills |
-|---|---:|
-| Push | 33 |
-| Pull | 33 |
-| Core | 30 |
-| Legs | 29 |
-| **Total** | **125** |
+- Android Studio with JDK 17
+- Android SDK Platform 35
+- Minimum Android version: Android 8.0 (API 26)
 
-The current prerequisite graph is provisional and requires review before it is treated as a final coaching progression.
+Open the `CalisthenicsPath` folder in Android Studio and allow it to configure/sync Gradle. This source snapshot does not include Gradle wrapper scripts or the wrapper JAR, so the build has not been verified in this workspace. No APK is included.
 
-## Repository documentation
-- [Project specification](PROJECT_SPEC.md)
-- [UI design](UI_DESIGN.md)
-- [Skill database](SKILLS_DATABASE.md)
-- [AI Form Checker](AI_SYSTEM.md)
-- [Development roadmap](ROADMAP.md)
-- [Current project status](PROJECT_STATUS.md)
+## Verification
 
-## Development principles
-1. Preserve existing user progress across app updates and database migrations.
-2. Keep core features usable offline.
-3. Do not upload raw training video by default.
-4. Clearly distinguish implemented features from plans and mockups.
-5. Keep version 0.2 focused; **Challenges are deferred** to a later version.
+Pure Kotlin checks and the Python catalogue validator are in the sibling `CalisthenicsPath_0.2_Prebuild/` folder. They pass for the catalogue, skill unlock engine and workout generator. These checks do not replace a full Android build or physical-device testing.
 
-## Current implementation snapshot
-The earlier Android MVP contains a Compose-based interface, 32 demonstration exercises, basic workout flow, Room progress storage, and an initial pose-feedback foundation. The separate 0.2 prebuild contains a 125-entry skill catalogue/model and a pure Kotlin workout generator. The prebuild has passed its own catalogue and lightweight Kotlin checks, but it has not yet been merged into the Android app.
+## Known limitations
 
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md) for boundaries and next steps.
+- The branching graph and mastery benchmarks are structured draft data, not a coach-certified progression plan. Advanced skills and movement-specific standards need qualified review before public release.
+- XP milestone rules exist in the Kotlin model, but a persisted XP event ledger and atomic Room award transactions are still pending.
+- Stats, streaks, personal records, profile and settings are not complete.
+- AI Form Checker is still a placeholder UI plus an initial rule evaluator; live camera access, video import and a real on-device pose model are not integrated.
+- Local data can still be lost if the app is uninstalled without a backup/export.
