@@ -51,7 +51,7 @@ interface ProgressDao {
     @Query("SELECT * FROM user_progress WHERE exerciseId = :id LIMIT 1")
     suspend fun getProgress(id: String): UserProgress?
 
-    @Query("SELECT * FROM workout_sessions ORDER BY completedAtEpochMillis DESC LIMIT 50")
+    @Query("SELECT * FROM workout_sessions ORDER BY completedAtEpochMillis DESC")
     fun observeWorkoutSessions(): Flow<List<WorkoutSessionEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -75,13 +75,13 @@ interface ProgressDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertXpEvent(event: XpEventEntity): Long
 
-    @Query("SELECT * FROM xp_events ORDER BY createdAtEpochMillis DESC LIMIT 100")
+    @Query("SELECT * FROM xp_events ORDER BY createdAtEpochMillis DESC")
     fun observeXpEvents(): Flow<List<XpEventEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveExerciseResult(result: ExerciseResultEntity)
 
-    @Query("SELECT * FROM exercise_result_history ORDER BY recordedAtEpochMillis DESC LIMIT 100")
+    @Query("SELECT * FROM exercise_result_history ORDER BY recordedAtEpochMillis DESC")
     fun observeExerciseResults(): Flow<List<ExerciseResultEntity>>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -93,3 +93,4 @@ interface ProgressDao {
     @Query("SELECT achievementId FROM achievement_unlocks")
     suspend fun getAchievementUnlocks(): List<String>
 }
+

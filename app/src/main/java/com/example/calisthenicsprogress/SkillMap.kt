@@ -1,6 +1,12 @@
 package com.example.calisthenicsprogress
 
 import android.graphics.BitmapFactory
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +50,7 @@ internal fun pictureOrigin(id: String): IntOffset? {
 }
 
 @Composable
-private fun sheet(): ImageBitmap? {
+internal fun sheet(): ImageBitmap? {
     val assets = LocalContext.current.assets
     return produceState<ImageBitmap?>(null, assets) {
         value = withContext(Dispatchers.IO) {
@@ -57,7 +63,7 @@ private fun sheet(): ImageBitmap? {
 internal fun SkillPicture(id: String, modifier: Modifier, image: ImageBitmap? = sheet()) {
     val origin = pictureOrigin(id) ?: return
     Canvas(modifier) {
-        if (image != null) drawImage(image, srcOffset = origin, srcSize = IntSize(82,82),
+        if (image != null) drawImage(image, srcOffset = IntOffset(origin.x+5,origin.y+5), srcSize = IntSize(72,72),
             dstSize = IntSize(size.width.toInt(),size.height.toInt()), filterQuality = FilterQuality.Medium)
     }
 }
@@ -113,10 +119,11 @@ internal fun SkillMap(
     val violet = Color(0xFFBB91FF)
     val green = Color(0xFF69E6BA)
     fun mastered(id: String) = progress[id]?.let { it.mastered || it.masteryStage == "MASTERED" } == true
-    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().background(Color(0xFF09070F))) {
+    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().background(Brush.radialGradient(listOf(Color(0xff230d37),Ink)))) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        var zoom by remember(w,h) { mutableFloatStateOf(1f) }
+        val initialZoom=(w/(density*370f)).coerceIn(.73f,1.08f)
+        var zoom by remember(w,h) { mutableFloatStateOf(initialZoom) }
         var offset by remember(w,h) { mutableStateOf(Offset.Zero) }
         val span = layout.values.maxOfOrNull { kotlin.math.abs(it.column) } ?: 0f
         val last = layout.values.maxOfOrNull { it.row } ?: 0
@@ -125,21 +132,21 @@ internal fun SkillMap(
             val point = center - Offset(w/2,0f)
             val next = point + pan - (point - offset) * (scale / zoom)
             val xLimit = ((span * 124 + 86) * density * scale - w/2).coerceAtLeast(0f)
-            val yLimit = ((last * 168 + 150) * density * scale + 56*density - h).coerceAtLeast(0f)
+            val yLimit = ((last * 156 + 150) * density * scale + 56*density - h).coerceAtLeast(0f)
             offset = Offset(next.x.coerceIn(-xLimit,xLimit), next.y.coerceIn(-yLimit,0f))
             zoom = scale
         }
         val step = density * zoom
-        fun center(slot: MapSlot) = offset + Offset(w/2 + slot.column * 124 * step, (slot.row * 168 + 52) * step)
+        fun center(slot: MapSlot) = offset + Offset(w/2 + slot.column * 124 * step, (slot.row * 156 + 62) * step)
         Box(Modifier.fillMaxSize().pointerInput(layout,w,h) {
             detectTransformGestures { centroid, pan, scale, _ -> move(centroid,pan,scale) }
         }) {
             Canvas(Modifier.fillMaxSize()) {
                 for ((child, links) in parents) {
-                    val end = center(layout.getValue(child)) - Offset(0f,38*step)
+                    val end = center(layout.getValue(child)) - Offset(0f,54*step)
                     for (id in links) {
                         val parent = layout[id] ?: continue
-                        val start = center(parent) + Offset(0f,75*step)
+                        val start = center(parent) + Offset(0f,68*step)
                         val mid = (start.y+end.y)/2
                         val line = Path().apply {
                             moveTo(start.x,start.y)
@@ -155,8 +162,8 @@ internal fun SkillMap(
                                 cubicTo(x,bottom,end.x,bottom,end.x,end.y)
                             }
                         }
-                        val tone = if (mastered(id)) green else violet.copy(alpha=.52f)
-                        drawPath(line,tone.copy(alpha=.1f),style=Stroke(7*step))
+                        val tone = if (mastered(id) || id in available) Color(0xffdb77ff) else violet.copy(alpha=.55f)
+                        drawPath(line,tone.copy(alpha=.16f),style=Stroke(7*step))
                         drawPath(line,tone,style=Stroke(1.7f*step))
                         drawCircle(tone,3*step,end)
                     }
@@ -173,26 +180,51 @@ internal fun SkillMap(
                     else -> Color(0xFF9588AC)
                 }
                 val status = when {
-                    done -> "✓ Mastered"
+                    done -> "Mastered"
                     unlocked -> "Available"
                     else -> "Locked"
                 }
-                Column(Modifier.offset { IntOffset((pos.x-58*step).toInt(),(pos.y-38*step).toInt()) }
-                    .requiredWidth((116*zoom).dp).clickable { open(item) },
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    SkillPicture(item.id,Modifier.size((76*zoom).dp)
-                        .border(if (done) 2.dp else 1.dp,tone,RoundedCornerShape((10*zoom).dp))
-                        .graphicsLayer { alpha = if (done || unlocked) 1f else .52f },image)
-                    Text(item.name, color=Color.White, fontSize=(12*zoom).sp, lineHeight=(14*zoom).sp,
-                        textAlign=TextAlign.Center, maxLines=2, overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Text(status, color=tone, fontSize=(10*zoom).sp, lineHeight=(12*zoom).sp)
+                val outline=if(done||unlocked)Color(0xffcd6bff) else Color(0xff77688f)
+                Box(Modifier.offset {IntOffset((pos.x-54*step).toInt(),(pos.y-54*step).toInt())}
+                    .requiredSize((108*zoom).dp,(122*zoom).dp)
+                    .shadow(if(unlocked||done)12.dp else 2.dp,Medal,ambientColor=Violet,spotColor=Violet)
+                    .clip(Medal).background(Brush.verticalGradient(listOf(if(unlocked||done)Color(0xff341151) else Color(0xff191326),Ink)))
+                    .border((if(done||unlocked)1.9f else 1f).dp,outline,Medal)
+                    .clickable{open(item)},contentAlignment=Alignment.Center) {
+                    Column(horizontalAlignment=Alignment.CenterHorizontally){
+                        SkillPicture(item.id,Modifier.size((43*zoom).dp),image)
+                        Text(item.name,modifier=Modifier.width((96*zoom).dp),color=Color.White,fontSize=(11.5f*zoom).sp,
+                            lineHeight=(12*zoom).sp,textAlign=TextAlign.Center,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                            Icon(when{done->Icons.Outlined.CheckCircle;unlocked->Icons.Outlined.RadioButtonUnchecked;else->Icons.Outlined.Lock},null,
+                                Modifier.size((10*zoom).dp),tint=tone)
+                            Text(status,color=tone,fontSize=(10*zoom).sp,lineHeight=(12*zoom).sp)
+                        }
+                    }
                 }
             }
         }
-        Row(Modifier.align(Alignment.BottomEnd).background(Color(0xF0171125),RoundedCornerShape(18.dp))) {
-            TextButton(onClick = { move(Offset(w/2,h/2),Offset.Zero,.8f) }) { Text("−") }
-            TextButton(onClick = { offset=Offset.Zero; zoom=1f }) { Text("Reset") }
-            TextButton(onClick = { move(Offset(w/2,h/2),Offset.Zero,1.25f) }) { Text("+") }
+        Column(Modifier.align(Alignment.TopEnd).padding(top=6.dp).background(Color(0xe01b1227),RoundedCornerShape(10.dp))
+            .border(1.dp,Edge,RoundedCornerShape(10.dp))) {
+            IconButton({move(Offset(w/2,h/2),Offset.Zero,1.22f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Add,"Zoom in")}
+            IconButton({move(Offset(w/2,h/2),Offset.Zero,.82f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Remove,"Zoom out")}
+            IconButton({offset=Offset.Zero;zoom=initialZoom},Modifier.size(42.dp)){Icon(Icons.Outlined.CenterFocusStrong,"Reset view")}
         }
     }
+}
+
+internal val Medal=androidx.compose.foundation.shape.GenericShape {s,_->
+    val w=s.width
+    val h=s.height
+    moveTo(w*.50f,0f)
+    lineTo(w*.95f,h*.14f)
+    quadraticBezierTo(w,h*.16f,w,h*.21f)
+    lineTo(w,h*.79f)
+    quadraticBezierTo(w,h*.84f,w*.95f,h*.86f)
+    lineTo(w*.50f,h)
+    lineTo(w*.05f,h*.86f)
+    quadraticBezierTo(0f,h*.84f,0f,h*.79f)
+    lineTo(0f,h*.21f)
+    quadraticBezierTo(0f,h*.16f,w*.05f,h*.14f)
+    close()
 }

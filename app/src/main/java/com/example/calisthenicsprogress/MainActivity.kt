@@ -1,5 +1,16 @@
 package com.example.calisthenicsprogress
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.viewModels
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.ui.res.painterResource
+import java.time.LocalDate
 import android.os.Bundle
 import android.widget.Toast
 import android.Manifest
@@ -71,19 +82,20 @@ import kotlinx.coroutines.launch
 private val skillTrees = listOf("Push", "Pull", "Core", "Legs")
 
 class MainActivity : ComponentActivity() {
+    private val session by viewModels<SessionState>()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val database = AppDatabase.get(applicationContext)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                CalisthenicsApp(database.progressDao())
+            MaterialTheme(colorScheme = palette) {
+                CalisthenicsApp(database.progressDao(),session)
             }
         }
     }
 }
 
 @Composable
-private fun CalisthenicsApp(dao: ProgressDao) {
+private fun CalisthenicsApp(dao: ProgressDao,session:SessionState) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val progressionRepository = remember(dao) { ProgressionRepository(AppDatabase.get(context), dao) }
@@ -92,8 +104,8 @@ private fun CalisthenicsApp(dao: ProgressDao) {
     val exerciseResults by dao.observeExerciseResults().collectAsState(initial = emptyList())
     val achievementUnlocks by dao.observeAchievementUnlocks().collectAsState(initial = emptyList())
     val workoutSessions by dao.observeWorkoutSessions().collectAsState(initial = emptyList())
-    var selectedTab by remember { mutableStateOf("Home") }
-    var selectedTree by remember { mutableStateOf("Push") }
+    var selectedTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("Home") }
+    var selectedTree by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("Push") }
     val exercises by dao.observeExercises().collectAsState(initial = emptyList())
     val progress by dao.observeProgress().collectAsState(initial = emptyList())
     val progressById = remember(progress) { progress.associateBy { it.exerciseId } }
@@ -162,106 +174,63 @@ private fun CalisthenicsApp(dao: ProgressDao) {
         scope.launch { progressionRepository.recordResult(exercise, value) }
     }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                val destinations = listOf(
-                    Triple("Home", Icons.Filled.Home, "Home"),
-                    Triple("Skills", Icons.Filled.FitnessCenter, "Skills"),
-                    Triple("Workout", Icons.Filled.Timer, "Workout"),
-                    Triple("Stats", Icons.Filled.Insights, "Progress"),
-                    Triple("AI Form", Icons.Filled.Videocam, "AI Form"),
-                    Triple("Profile", Icons.Filled.AccountCircle, "Profile")
-                )
-                destinations.forEach { (label, icon, route) ->
-                    NavigationBarItem(
-                        selected = selectedTab == route,
-                        onClick = { selectedTab = route },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label) }
-                    )
-                }
-            }
-        }
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 14.dp)
-        ) {
-            Text("CALISTHENICS PATH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(if (selectedTab == "Progress") "Stats" else selectedTab, style = MaterialTheme.typography.headlineLarge)
-            Spacer(Modifier.height(14.dp))
-            when (selectedTab) {
-                "Home" -> HomeScreen(exercises, progressById, accountProgress, onOpenSkills = { selectedTab = "Skills" })
-                "Skills" -> SkillsScreen(
-                    exercises = exercises,
-                    progressById = progressById,
-                    selectedTree = selectedTree,
-                    onTreeSelected = { selectedTree = it },
-                    onMarkMastered = ::markMastered,
-                    onSaveResult = ::saveResult
-                )
-                "Workout" -> WorkoutScreen(exercises, progressById, dao, progressionRepository)
-                "Progress" -> ProgressScreen(exercises, progressById, accountProgress, xpEvents, exerciseResults, workoutSessions)
+
+    var leaveTo by remember { mutableStateOf<String?>(null) }
+    fun go(route:String) {
+        if(selectedTab=="Workout" && session.generated!=null && route!="Workout") leaveTo=route
+        else selectedTab=route
+    }
+    fun openTree(tree:String){selectedTree=tree;go("Skills")}
+    BackHandler(selectedTab!="Home"){go("Home")}
+    if(leaveTo!=null) AlertDialog(onDismissRequest={leaveTo=null},title={Text("Leave workout?")},
+        text={Text("Your current session will stay open. Return with Resume workout. The rest clock keeps running.")},
+        confirmButton={TextButton({selectedTab=leaveTo!!;leaveTo=null}){Text("Leave")}},
+        dismissButton={TextButton({leaveTo=null}){Text("Stay")}})
+    Scaffold(containerColor=Ink,bottomBar={Dock(selectedTab,::go)}) { padding ->
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xff160b24),Ink,Ink)))
+            .padding(padding).padding(horizontal=14.dp)) {
+            Top(selectedTab,::go)
+            when(selectedTab){
+                "Home" -> HomeScreen(exercises,progressById,accountProgress,workoutSessions,session.generated!=null,::openTree){go("Workout")}
+                "Skills" -> SkillsScreen(exercises,progressById,selectedTree,{selectedTree=it},::markMastered,::saveResult)
+                "Workout" -> WorkoutScreen(exercises,progressById,dao,progressionRepository,session)
+                "Progress" -> ProgressScreen(exercises,progressById,accountProgress,xpEvents,exerciseResults,workoutSessions)
                 "AI Form" -> AIFormScreen()
-                "Profile" -> ProfileScreen(exercises, progressById, accountProgress, achievementUnlocks, xpEvents)
-                else -> HomeScreen(exercises, progressById, accountProgress, onOpenSkills = { selectedTab = "Skills" })
+                "Profile" -> ProfileScreen(exercises,progressById,accountProgress,achievementUnlocks,xpEvents,::openTree)
             }
         }
     }
 }
 
 @Composable
-private fun HomeScreen(
-    exercises: List<Exercise>,
-    progress: Map<String, UserProgress>,
-    accountProgress: AccountProgressEntity?,
-    onOpenSkills: () -> Unit
-) {
-    val mastered = progress.values.count { it.mastered }
-    val percent = if (exercises.isEmpty()) 0 else (mastered * 100 / exercises.size)
-    val definitions = remember(exercises) { exercises.map { it.toSkillDefinition() } }
-    val progressModels = remember(progress) { progress.mapValues { it.value.toSkillProgress() } }
-    val unlockedIds = remember(definitions, progressModels) { SkillUnlockEngine.unlockedSkills(definitions, progressModels).map { it.id }.toSet() }
-    val next = exercises.firstOrNull { it.id in unlockedIds && progress[it.id]?.mastered != true }
-
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Your calisthenics journey", style = MaterialTheme.typography.titleLarge)
-                Text("$mastered / ${exercises.size} skills mastered")
-                LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
-                Text("$percent% complete", style = MaterialTheme.typography.labelMedium)
-            }
+private fun HomeScreen(exercises:List<Exercise>,progress:Map<String,UserProgress>,account:AccountProgressEntity?,
+    history:List<WorkoutSessionEntity>,resume:Boolean,open:(String)->Unit,start:()->Unit){
+    val today=LocalDate.now()
+    val days=history.map{day(it.completedAtEpochMillis)}.filter{it in today.minusDays(6)..today}.distinct().size
+    val done=exercises.count{isDone(progress[it.id])}
+    val unlocked=remember(exercises,progress){SkillUnlockEngine.unlockedSkills(exercises.map{it.toSkillDefinition()},
+        progress.mapValues{it.value.toSkillProgress()}).map{it.id}.toSet()}
+    val next=exercises.firstOrNull{it.id in unlocked && !isDone(progress[it.id])}
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        LevelHero(account)
+        Action(if(resume)"Resume workout" else "Start workout",Modifier.fillMaxWidth(),Icons.Outlined.PlayArrow,click=start)
+        Pane{
+            DashTitle(Icons.Outlined.BarChart,"Weekly activity","$days / 7 days")
+            Bars(activityBars(history,"Week",today))
+            if(days==0) Label("Your first saved workout will appear here.",size=12,color=Mist)
         }
-        LevelProgressCard(accountProgress)
-        Text("FOUR SKILL PATHS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        skillTrees.forEach { tree ->
-            val treeItems = exercises.filter { it.tree == tree }
-            val done = treeItems.count { progress[it.id]?.mastered == true }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(tree, style = MaterialTheme.typography.titleMedium)
-                        Text("$done / ${treeItems.size}")
-                    }
-                    LinearProgressIndicator(
-                        progress = { if (treeItems.isEmpty()) 0f else done.toFloat() / treeItems.size },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
-                }
-            }
+        Paths(exercises,progress,open)
+        Pane{
+            DashTitle(Icons.Outlined.Stars,"Completed skills","$done / ${exercises.size}   ·   ${(ratio(done,exercises.size)*100).toInt()}%")
+            Meter(ratio(done,exercises.size))
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("NEXT UP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text(next?.name ?: "All currently available skills completed", style = MaterialTheme.typography.titleMedium)
-                Text(next?.let { "${it.tree} • Target: ${it.targetValue} ${it.targetUnit}" } ?: "Explore the skill paths.")
-                Button(onClick = onOpenSkills, modifier = Modifier.fillMaxWidth()) { Text("Open skill trees") }
-            }
-        }
-        Text("Training note: use controlled reps, take rest days, and stop if something hurts.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if(next!=null) Pane{DashTitle(Icons.Outlined.Flag,"Next up",next.tree){open(next.tree)}
+            Label(next.name,size=17,heavy=true)
+            Label("Target  ·  ${next.targetValue} ${next.targetUnit}",size=12,color=Mist)}
+        Label("Use controlled movement, take rest days and stop if something hurts.",size=12,color=Mist)
     }
 }
+
 
 @Composable
 private fun SkillsScreen(
@@ -282,7 +251,8 @@ private fun SkillsScreen(
     val treeItems = remember(exercises, selectedTree) {
         exercises.filter { it.tree == selectedTree }.sortedBy { it.orderIndex }
     }
-    var showMap by remember { mutableStateOf(true) }
+    val prefs=LocalContext.current.getSharedPreferences("ui_prefs",0)
+    var showMap by remember { mutableStateOf(prefs.getBoolean("map",true)) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val indexById = remember(treeItems) { treeItems.mapIndexed { index, exercise -> exercise.id to index + 1 }.toMap() }
@@ -295,21 +265,12 @@ private fun SkillsScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            skillTrees.forEach { tree ->
-                FilterChip(
-                    selected = selectedTree == tree,
-                    onClick = {
-                        onTreeSelected(tree)
-                        if (!showMap) scope.launch { listState.scrollToItem(0) }
-                    },
-                    label = { Text(tree) }
-                )
-            }
+        Choices(skillTrees,{it==selectedTree}){tree->
+            onTreeSelected(tree)
+            if(!showMap)scope.launch{listState.scrollToItem(0)}
         }
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("$masteredCount / ${treeItems.size} mastered", Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Label("$masteredCount / ${treeItems.size} mastered",Modifier.weight(1f),12,Mist)
             TextButton(onClick = { showMap = !showMap }) {
                 Text(if (showMap) "Show list" else "Show map")
             }
@@ -317,6 +278,11 @@ private fun SkillsScreen(
         if (showMap) {
             key(selectedTree) {
                 SkillMap(treeItems, progressById, unlockedIds, Modifier.weight(1f)) { selectedDetail = it }
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical=10.dp),horizontalArrangement=Arrangement.SpaceEvenly){
+                Label("✓ Mastered",size=12,color=Mint)
+                Label("○ Available",size=12,color=Lilac)
+                Label("Locked",size=12,color=Mist)
             }
         } else LazyColumn(
             state = listState,
@@ -547,28 +513,41 @@ private fun ResultDialog(exercise: Exercise, onDismiss: () -> Unit, onSave: (Int
     )
 }
 
-@Composable
-private fun WorkoutScreen(
-    exercises: List<Exercise>,
-    progress: Map<String, UserProgress>,
-    dao: ProgressDao,
-    progressionRepository: ProgressionRepository
-) {
-    val scope = rememberCoroutineScope()
-    val selectedTrees = remember { mutableStateListOf("Push", "Pull", "Core", "Legs") }
-    var minutes by remember { mutableIntStateOf(20) }
-    var generated by remember { mutableStateOf<GeneratedWorkout?>(null) }
-    var generationError by remember { mutableStateOf<String?>(null) }
-    val completedSets = remember { mutableStateMapOf<String, Int>() }
-    var restSeconds by remember { mutableIntStateOf(0) }
-    var startedAt by remember { mutableLongStateOf(0L) }
-    val history by dao.observeWorkoutSessions().collectAsState(initial = emptyList())
 
-    LaunchedEffect(restSeconds) {
-        if (restSeconds > 0) {
-            delay(1000)
-            restSeconds -= 1
-        }
+internal class SessionState : androidx.lifecycle.ViewModel() {
+    var generated by mutableStateOf<GeneratedWorkout?>(null)
+    val completedSets=mutableStateMapOf<String,Int>()
+    var index by mutableIntStateOf(0)
+    var startedAt by mutableLongStateOf(0L)
+    var until by mutableLongStateOf(0L)
+    var paused by mutableIntStateOf(0)
+    var duration by mutableIntStateOf(0)
+    fun left()=if(paused>0)paused else ((until-android.os.SystemClock.elapsedRealtime()+999)/1000).coerceAtLeast(0).toInt()
+    fun rest(value:Int) {
+        paused=0
+        duration=value
+        until=android.os.SystemClock.elapsedRealtime()+value*1000L
+    }
+    fun reset(){generated=null;completedSets.clear();index=0;rest(0)}
+}
+
+@Composable
+private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgress>,dao:ProgressDao,
+    progressionRepository:ProgressionRepository,session:SessionState) {
+    val context=LocalContext.current
+    val prefs=remember{context.getSharedPreferences("ui_prefs",0)}
+    val scope=rememberCoroutineScope()
+    val selectedTrees=remember{ mutableStateListOf(*skillTrees.toTypedArray()) }
+    var minutes by remember { mutableIntStateOf(prefs.getInt("duration",20)) }
+    val generated=session.generated
+    val completedSets=session.completedSets
+    var generationError by remember {mutableStateOf<String?>(null)}
+    var stop by remember {mutableStateOf(false)}
+    var saving by remember {mutableStateOf(false)}
+    val history by dao.observeWorkoutSessions().collectAsState(initial=emptyList())
+    var seconds by remember {mutableIntStateOf(session.left())}
+    LaunchedEffect(session.until,session.paused){
+        do { seconds=session.left();if(seconds>0 && session.paused==0) delay(200) } while(seconds>0 && session.paused==0)
     }
 
     fun buildPlan() {
@@ -593,119 +572,121 @@ private fun WorkoutScreen(
                 id = UUID.randomUUID().toString()
             )
         }
-        generated = result.getOrNull()
-        generationError = result.exceptionOrNull()?.message
-        completedSets.clear()
-        restSeconds = 0
-        startedAt = System.currentTimeMillis()
+        session.reset()
+        session.generated=result.getOrNull()
+        generationError=result.exceptionOrNull()?.message
+        session.startedAt=System.currentTimeMillis()
     }
-
-    Column(Modifier.fillMaxSize()) {
-        if (generated == null) {
-            Text("Choose what you want to train", style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                skillTrees.forEach { tree ->
-                    FilterChip(
-                        selected = tree in selectedTrees,
-                        onClick = { if (tree in selectedTrees) selectedTrees.remove(tree) else selectedTrees.add(tree) },
-                        label = { Text(tree) }
-                    )
-                }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=20.dp),
+        verticalArrangement=Arrangement.spacedBy(13.dp)) {
+        if(generated==null) {
+            Pane {
+                Image(painterResource(R.drawable.pushup),null,Modifier.fillMaxWidth().height(132.dp))
+                DashTitle(Icons.Outlined.FitnessCenter,"Choose your focus")
+                Choices(skillTrees,{it in selectedTrees}){if(it in selectedTrees)selectedTrees.remove(it) else selectedTrees.add(it)}
+                DashTitle(Icons.Outlined.Timer,"Available time","$minutes min")
+                Choices(listOf(10,15,20,30,45,60).map{"$it"},{it==minutes.toString()}){minutes=it.toInt()}
             }
-            Spacer(Modifier.height(6.dp))
-            Text("Available time")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(10, 15, 20, 30, 45, 60).forEach { value ->
-                    FilterChip(selected = minutes == value, onClick = { minutes = value }, label = { Text("${value}m") })
-                }
-            }
-            Button(
-                onClick = ::buildPlan,
-                enabled = selectedTrees.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Build my workout") }
-            generationError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            Text(
-                "Sessions use unlocked beginner and intermediate skills only. Advanced skills are not added automatically.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (history.isNotEmpty()) {
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                Text("RECENT SESSIONS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                history.take(3).forEach { session ->
-                    Text("${session.title} • ${session.plannedDurationMinutes} min • ${session.completedSkillIds.split(',').count { it.isNotBlank() }} skills")
-                }
+            Action("Build my workout",Modifier.fillMaxWidth(),Icons.Outlined.PlayArrow,enabled=selectedTrees.isNotEmpty(),click=::buildPlan)
+            generationError?.let{Label(it,color=Ember)}
+            Label("Uses unlocked beginner and intermediate skills only.",size=13,color=Mist)
+            if(history.isNotEmpty()) Pane{
+                DashTitle(Icons.Outlined.History,"Recent sessions")
+                history.take(3).forEach{Label("${it.title}  ·  ${it.plannedDurationMinutes} min planned  ·  ${if(it.completedFully)"Complete" else "Partial"}",size=13)}
             }
         } else {
-            val workout = generated!!
-            val allSetsDone = workout.exercises.all { (completedSets[it.skillId] ?: 0) >= it.sets }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(workout.title, style = MaterialTheme.typography.titleLarge)
-                    Text("${workout.plannedDurationMinutes} min • ${workout.exercises.size} movements")
+            val workout=generated
+            val list=workout.exercises
+            val index=session.index.coerceIn(list.indices)
+            val item=list[index]
+            val done=completedSets[item.skillId]?:0
+            val count=list.count{(completedSets[it.skillId]?:0)>=it.sets}
+            val allSetsDone=count==list.size
+            val scroll=rememberScrollState()
+            LaunchedEffect(index){scroll.animateScrollTo((scroll.maxValue*ratio(index,list.lastIndex)).toInt())}
+            Row(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
+                list.forEachIndexed{i,x->
+                    val active=i==index
+                    val complete=(completedSets[x.skillId]?:0)>=x.sets
+                    Column(Modifier.width(90.dp).clickable{session.index=i}.padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                        Box(Modifier.fillMaxWidth().height(22.dp),contentAlignment=Alignment.Center){
+                            HorizontalDivider(color=if(i<=index)Lilac else Edge)
+                            Box(Modifier.size(16.dp).clip(CircleShape).background(if(complete)Mint else if(active)Violet else Ink)
+                                .border(2.dp,if(active)Lilac else Mist,CircleShape))
+                        }
+                        Label(x.skillName,size=11,heavy=active,color=if(active)Color.White else Mist,center=true,lines=2)
+                    }
                 }
-                TextButton(onClick = { generated = null; completedSets.clear(); restSeconds = 0 }) { Text("Edit") }
             }
-            Text("Warm-up ${workout.warmUpMinutes} min  •  Cool-down ${workout.coolDownMinutes} min", style = MaterialTheme.typography.bodySmall)
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                items(workout.exercises, key = { it.skillId }) { item ->
-                    val done = completedSets[item.skillId] ?: 0
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(item.skillName, style = MaterialTheme.typography.titleMedium)
-                                Text(item.category.name, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                            }
-                            Text(item.workLabel)
-                            Text("Rest: ${item.restSeconds}s • estimate: ${item.estimatedMinutes} min", style = MaterialTheme.typography.bodySmall)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Sets: $done / ${item.sets}")
-                                Button(onClick = {
-                                    if (done < item.sets) completedSets[item.skillId] = done + 1
-                                    restSeconds = item.restSeconds
-                                }, enabled = done < item.sets) { Text(if (done == item.sets) "Complete" else "Finish set") }
-                            }
+            Pane {
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    Box(Modifier.weight(1.35f).height(160.dp).background(Brush.radialGradient(listOf(Color(0xff441276),Color.Transparent))),contentAlignment=Alignment.Center){
+                        if(item.skillId=="push_004") Image(painterResource(R.drawable.pushup),null,Modifier.fillMaxWidth())
+                        else SkillPicture(item.skillId,Modifier.size(134.dp))
+                    }
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        Label(item.skillName,size=19,heavy=true)
+                        Label(if(done==item.sets)"Complete" else "Set ${done+1} of ${item.sets}",size=13,color=Mist)
+                        Label(if("sec" in item.workLabel)"Hold" else "Reps",size=13,color=Mist)
+                        Label(item.workLabel.substringAfter("· ").substringBefore(" "),size=28,color=Lilac,heavy=true)
+                    }
+                }
+                Label(item.workLabel,size=13,color=Mist)
+            }
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Halo(if(seconds==0)1f else ratio(seconds,session.duration),Modifier.weight(1f).aspectRatio(1f)){
+                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                        Label(if(session.paused>0)"Paused" else if(seconds>0)"Rest" else "Ready",size=13)
+                        Label("%02d:%02d".format(seconds/60,seconds%60),size=23,heavy=true)
+                        if(seconds>0) IconButton(onClick={
+                            if(session.paused>0){session.until=android.os.SystemClock.elapsedRealtime()+session.paused*1000L;session.paused=0}
+                            else session.paused=session.left()
+                        },modifier=Modifier.size(38.dp)){
+                            Icon(if(session.paused>0)Icons.Outlined.PlayArrow else Icons.Outlined.Pause,if(session.paused>0)"Resume" else "Pause")
                         }
                     }
                 }
-            }
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column {
-                        Text("Rest timer", style = MaterialTheme.typography.titleMedium)
-                        Text(if (restSeconds > 0) "${restSeconds / 60}:${(restSeconds % 60).toString().padStart(2, '0')}" else "Ready")
+                Column(Modifier.weight(1.3f),verticalArrangement=Arrangement.spacedBy(9.dp)){
+                    Action("Complete set",Modifier.fillMaxWidth(),Icons.Outlined.Check,enabled=seconds==0 && done<item.sets && !saving){
+                        if(session.left()==0 && (completedSets[item.skillId]?:0)<item.sets){
+                            completedSets[item.skillId]=done+1
+                            val next=list.indexOfFirst{(completedSets[it.skillId]?:0)<it.sets}
+                            if(next>=0){
+                                session.rest(item.restSeconds)
+                                seconds=session.left()
+                                if(done+1==item.sets) session.index=next
+                            }
+                        }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        OutlinedButton(onClick = { restSeconds += 30 }) { Text("+30s") }
-                        TextButton(onClick = { restSeconds = 0 }) { Text("Skip") }
-                    }
+                    Action("Skip rest",Modifier.fillMaxWidth(),Icons.Outlined.SkipNext,primary=false,enabled=seconds>0){session.rest(0);seconds=0}
+                    TextButton({session.rest(session.left()+30);seconds=session.left()},Modifier.align(Alignment.CenterHorizontally)){Text("+30s")}
                 }
             }
-            Button(
-                onClick = {
-                    val completedIds = workout.exercises.filter { (completedSets[it.skillId] ?: 0) >= it.sets }.map { it.skillId }
-                    scope.launch {
-                        dao.saveWorkoutSession(
-                            WorkoutSessionEntity(
-                                id = workout.id,
-                                title = workout.title,
-                                startedAtEpochMillis = startedAt,
-                                completedAtEpochMillis = System.currentTimeMillis(),
-                                plannedDurationMinutes = workout.plannedDurationMinutes,
-                                completedSkillIds = completedIds.joinToString(","),
-                                completedFully = allSetsDone
-                            )
-                        )
-                        if (allSetsDone) progressionRepository.awardWorkoutCompletion(workout.id)
-                        generated = null
-                        generationError = null
-                        completedSets.clear()
-                        restSeconds = 0
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(if (allSetsDone) "Finish workout" else "Save partial workout") }
+            Pane {
+                DashTitle(Icons.Outlined.Layers,"Workout progress","$count / ${list.size}")
+                Meter(ratio(completedSets.values.sum(),list.sumOf{it.sets}))
+                Label("Warm-up ${workout.warmUpMinutes} min   ·   Cool-down ${workout.coolDownMinutes} min",size=12,color=Mist)
+            }
+            fun save(){
+                if(saving)return
+                saving=true
+                val completedIds=list.filter{(completedSets[it.skillId]?:0)>=it.sets}.map{it.skillId}
+                scope.launch {
+                    try {
+                        dao.saveWorkoutSession(WorkoutSessionEntity(workout.id,workout.title,session.startedAt,System.currentTimeMillis(),
+                            workout.plannedDurationMinutes,completedIds.joinToString(","),allSetsDone))
+                        if(allSetsDone)progressionRepository.awardWorkoutCompletion(workout.id)
+                        session.reset()
+                    } finally {saving=false}
+                }
+            }
+            Action(if(allSetsDone)"Finish workout" else "Save partial workout",Modifier.fillMaxWidth(),Icons.Outlined.Check,
+                primary=allSetsDone,enabled=!saving){save()}
+            Action("Stop",Modifier.fillMaxWidth(),Icons.Outlined.Stop,primary=false,danger=true,enabled=!saving){stop=true}
+            if(stop) AlertDialog(onDismissRequest={stop=false},title={Text("Discard session?")},
+                text={Text("Unsaved sets will be lost. To keep this session, return and save it.")},
+                confirmButton={TextButton({session.reset();stop=false}){Text("Discard",color=Ember)}},
+                dismissButton={TextButton({stop=false}){Text("Keep training")}})
         }
     }
 }
@@ -719,199 +700,178 @@ private fun ProgressScreen(
     resultHistory: List<ExerciseResultEntity>,
     workoutHistory: List<WorkoutSessionEntity>
 ) {
-    val totalMastered = progress.values.count { it.mastered || it.masteryStage == "MASTERED" }
-    val totalXp = accountProgress?.totalXp ?: 0
-    var selectedPeriod by remember { mutableStateOf("Week") }
-    val now = System.currentTimeMillis()
-    val cutoff = when (selectedPeriod) {
-        "Week" -> now - 7L * 24 * 60 * 60 * 1000
-        "Month" -> now - 30L * 24 * 60 * 60 * 1000
-        "Year" -> now - 365L * 24 * 60 * 60 * 1000
-        else -> 0L
+    val today=LocalDate.now()
+    var selectedPeriod by remember{mutableStateOf("Week")}
+    val start=when(selectedPeriod){
+        "Week"->today.minusDays(6)
+        "Month"->today.minusDays(29)
+        "Year"->today.withDayOfMonth(1).minusMonths(11)
+        else -> LocalDate.ofEpochDay(0)
     }
-    val periodResults = resultHistory.filter { it.recordedAtEpochMillis >= cutoff }
-    val periodWorkouts = workoutHistory.filter { it.completedAtEpochMillis >= cutoff }
-    val periodXp = xpEvents.filter { it.createdAtEpochMillis >= cutoff }.sumOf { it.amount }
-    val personalRecords = resultHistory.filter { it.wasPersonalRecord }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LevelProgressCard(accountProgress)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Week", "Month", "Year", "All").forEach { period ->
-                FilterChip(
-                    selected = selectedPeriod == period,
-                    onClick = { selectedPeriod = period },
-                    label = { Text(period) }
-                )
+    fun inRange(time:Long)=day(time) in start..today
+    val periodWorkouts=workoutHistory.filter{inRange(it.completedAtEpochMillis)}
+    val periodResults=resultHistory.filter{inRange(it.recordedAtEpochMillis)}
+    val periodXp=xpEvents.filter{inRange(it.createdAtEpochMillis)}.sumOf{it.amount}
+    val bars=activityBars(periodWorkouts,selectedPeriod,today)
+    val days=periodWorkouts.map{day(it.completedAtEpochMillis)}.distinct().size
+    val personalRecords=resultHistory.filter{it.wasPersonalRecord}.groupBy{it.exerciseId}.values.map{rows->rows.maxBy{it.resultValue}}
+    var records by remember{mutableStateOf(false)}
+    var paths by remember{mutableStateOf(false)}
+    val mastered=exercises.count{isDone(progress[it.id])}
+    val pct=ratio(mastered,exercises.size)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Choices(listOf("Week","Month","Year","All"),{it==selectedPeriod}){selectedPeriod=it}
+        Pane{
+            Label("Training time",size=13,color=Mist)
+            Label(timeLabel(bars.sumOf{it.seconds}),size=27,heavy=true)
+            if(selectedPeriod=="Week"){
+                val prev=workoutHistory.filter{day(it.completedAtEpochMillis) in today.minusDays(13)..today.minusDays(7)}
+                    .sumOf{(it.completedAtEpochMillis-it.startedAtEpochMillis).coerceAtLeast(0)/1000}
+                if(prev>0){
+                    val delta=(100.0*bars.sumOf{it.seconds}/prev).toInt()-100
+                    Label("${if(delta>0)"+" else ""}$delta% vs. previous 7 days",size=12,color=if(delta>0)Mint else Mist)
+                }
             }
+            Bars(bars)
+            if(periodWorkouts.isEmpty())Label("No saved workouts for this period.",size=12,color=Mist)
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("${selectedPeriod.uppercase()} OVERVIEW", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text("${periodWorkouts.size} sessions • ${periodResults.size} skill results", style = MaterialTheme.typography.titleMedium)
-                Text("+${periodXp} XP earned in this period", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        Text("${totalMastered} of ${exercises.size} skills mastered", style = MaterialTheme.typography.titleLarge)
-        skillTrees.forEach { tree ->
-            val treeItems = exercises.filter { it.tree == tree }
-            val mastered = treeItems.count { progress[it.id]?.let { saved -> saved.mastered || saved.masteryStage == "MASTERED" } == true }
-            val score = if (treeItems.isEmpty()) 0 else mastered * 100 / treeItems.size
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(tree, style = MaterialTheme.typography.titleMedium)
-                        Text("Rank ${rankFor(score)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    }
-                    LinearProgressIndicator(progress = { score / 100f }, modifier = Modifier.fillMaxWidth())
-                    Text("$score / 100 • $mastered of ${treeItems.size} skills")
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
+            listOf(Triple(Icons.Outlined.CalendarToday,"$days","Active days"),Triple(Icons.Outlined.Bolt,"+$periodXp","XP earned"),
+                Triple(Icons.Outlined.Layers,"${periodWorkouts.size}","Workouts")).forEach{(icon,n,title)->
+                Pane(Modifier.weight(1f),pad=9){
+                    Row(verticalAlignment=Alignment.CenterVertically){ Icon(icon,null,Modifier.size(20.dp),tint=Lilac); Label(n,Modifier.padding(start=5.dp),16,heavy=true) }
+                    Label(title,size=12,color=Mist)
                 }
             }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("RESULT TREND", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                if (periodResults.isEmpty()) {
-                    Text("No skill results in this period yet.", style = MaterialTheme.typography.bodySmall)
-                } else {
-                    val trend = periodResults.take(12).asReversed().map { result ->
-                        if (result.targetValue <= 0) 0f else (result.resultValue.toFloat() / result.targetValue).coerceIn(0f, 1.25f)
-                    }
-                    MiniProgressChart(trend)
-                    Text("Results compared with each skill's target", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        Pane {
+            DashTitle(Icons.Outlined.Layers,"Path progress","${(pct*100).toInt()}%"){paths=!paths}
+            Label("$mastered / ${exercises.size} skills mastered",size=12,color=Mist)
+            Meter(pct)
+            if(paths) skillTrees.forEach{tree->
+                val items=exercises.filter{it.tree==tree}
+                val n=items.count{isDone(progress[it.id])}
+                val score=ratio(n,items.size)
+                Label("$tree   ·   $n / ${items.size}   ·   Rank ${rankFor((score*100).toInt())}",size=13)
+                Meter(score,5)
             }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("TRAINING HISTORY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text("${periodWorkouts.size} sessions in this period • ${periodWorkouts.count { it.completedFully }} completed")
-                periodWorkouts.take(5).forEach { session ->
-                    Text("${session.title} • ${session.plannedDurationMinutes} min • ${if (session.completedFully) "Completed" else "Partial"}", style = MaterialTheme.typography.bodySmall)
-                }
-                if (periodWorkouts.isEmpty()) Text("Completed and partial sessions will be listed here.", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("PERSONAL RECORDS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text("${personalRecords.size} recorded personal bests", style = MaterialTheme.typography.titleMedium)
-                personalRecords.take(6).forEach { record ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text(record.exerciseName, style = MaterialTheme.typography.bodyMedium)
-                            Text("${record.tree} • Target ${record.targetValue}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text("${record.resultValue}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                if (personalRecords.isEmpty()) Text("Your first personal bests will appear here.", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("RECENT XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                if (xpEvents.isEmpty()) {
-                    Text("No XP events yet. Log a skill result or complete a workout to start.", style = MaterialTheme.typography.bodySmall)
-                } else {
-                    xpEvents.take(6).forEach { event ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(event.reason, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                            Text("+${event.amount} XP", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+        Pane {
+            DashTitle(Icons.Outlined.EmojiEvents,"Personal records","${personalRecords.size}"){records=!records}
+            if(personalRecords.isEmpty())Label("Log your first result in Skills to see a record.",size=13,color=Mist)
+            val art=sheet()
+            personalRecords.take(if(records)personalRecords.size else 3).chunked(3).forEach{chunk->
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    chunk.forEach{record->
+                        val unit=exercises.find{it.id==record.exerciseId}?.targetUnit.orEmpty().replace('_',' ')
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Ink).padding(7.dp),
+                            horizontalAlignment=Alignment.CenterHorizontally){
+                            SkillPicture(record.exerciseId,Modifier.size(46.dp),art)
+                            Label(record.exerciseName,size=12,color=Mist,center=true)
+                            Label("${record.resultValue} $unit",size=13,heavy=true,center=true)
                         }
                     }
                 }
-                Text("All-time XP: $totalXp", style = MaterialTheme.typography.labelMedium)
             }
         }
-        Text("Your records and progression are stored locally on this device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Pane{
+            DashTitle(Icons.Outlined.ShowChart,"Result trend","${periodResults.size} results")
+            if(periodResults.isNotEmpty()){
+                MiniProgressChart(periodResults.take(12).asReversed().map{if(it.targetValue<=0)0f else (it.resultValue.toFloat()/it.targetValue).coerceIn(0f,1.25f)})
+                Label("Recent results relative to each skill’s target",size=12,color=Mist)
+            }else Label("No results in this period.",size=12,color=Mist)
+        }
+        Pane{
+            DashTitle(Icons.Outlined.History,"Training history","${periodWorkouts.count{it.completedFully}} completed")
+            periodWorkouts.take(10).forEach{
+                Label("${day(it.completedAtEpochMillis)}  ·  ${it.title}",size=13,heavy=true)
+                Label("${timeLabel((it.completedAtEpochMillis-it.startedAtEpochMillis).coerceAtLeast(0)/1000)}  ·  ${if(it.completedFully)"Completed" else "Partial"}",size=12,color=Mist)
+            }
+        }
+        Rewards(xpEvents.filter{inRange(it.createdAtEpochMillis)},accountProgress?.totalXp?:0)
     }
 }
 
 @Composable
-private fun ProfileScreen(
-    exercises: List<Exercise>,
-    progress: Map<String, UserProgress>,
-    accountProgress: AccountProgressEntity?,
-    achievementUnlocks: List<AchievementUnlockEntity>,
-    xpEvents: List<XpEventEntity>
-) {
-    val mastered = progress.values.count { it.mastered || it.masteryStage == "MASTERED" }
-    val total = exercises.size
-    val unlockedIds = achievementUnlocks.map { it.achievementId }.toSet()
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(accountProgress?.displayName ?: "Athlete", style = MaterialTheme.typography.titleLarge)
-                Text("Level ${accountProgress?.level ?: 1}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                Text("${accountProgress?.totalXp ?: 0} total XP • $mastered / $total skills mastered")
-                LevelProgressCard(accountProgress)
-            }
-        }
-        CloudPanel()
-        Text("ACHIEVEMENTS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        AchievementCatalog.all.forEach { achievement ->
-            val unlocked = achievement.id in unlockedIds
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (unlocked) "🏆" else "◇", style = MaterialTheme.typography.headlineSmall)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(achievement.title, style = MaterialTheme.typography.titleMedium)
-                        Text(achievement.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(if (unlocked) "UNLOCKED" else "LOCKED", style = MaterialTheme.typography.labelSmall, color = if (unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("+${achievement.rewardXp} XP", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-        }
-        Text("SKILL PATHS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        skillTrees.forEach { tree ->
-            val items = exercises.filter { it.tree == tree }
-            val done = items.count { progress[it.id]?.let { saved -> saved.mastered || saved.masteryStage == "MASTERED" } == true }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(tree, style = MaterialTheme.typography.titleMedium)
-                        Text("$done / ${items.size}")
-                    }
-                    LinearProgressIndicator(
-                        progress = { if (items.isEmpty()) 0f else done.toFloat() / items.size },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-        if (xpEvents.isNotEmpty()) {
-            Text("LATEST REWARDS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            xpEvents.take(5).forEach { event ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(event.reason, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                    Text("+${event.amount} XP", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                }
-            }
+private fun Rewards(events:List<XpEventEntity>,total:Int) {
+    Pane {
+        DashTitle(Icons.Outlined.Bolt,"Latest rewards","$total total XP")
+        if(events.isEmpty())Label("No XP events yet.",size=13,color=Mist)
+        events.take(6).forEach {event->
+            Row{ Label(event.reason,Modifier.weight(1f),13);Label("+${event.amount} XP",size=13,color=Lilac) }
         }
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun LevelProgressCard(account: AccountProgressEntity?) {
-    val state = ProgressionRules.levelState(account?.totalXp ?: 0)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("LEVEL ${state.level}", style = MaterialTheme.typography.titleMedium)
-                Text("${state.totalXp} XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+private fun ProfileScreen(exercises:List<Exercise>,progress:Map<String,UserProgress>,accountProgress:AccountProgressEntity?,
+    achievementUnlocks:List<AchievementUnlockEntity>,xpEvents:List<XpEventEntity>,open:(String)->Unit) {
+    val context=LocalContext.current
+    val prefs=remember{context.getSharedPreferences("ui_prefs",0)}
+    val unlocked=achievementUnlocks.map{it.achievementId}.toSet()
+    val awards=AchievementCatalog.all
+    val icons=listOf(Icons.Outlined.Flag,Icons.Outlined.CalendarToday,Icons.Outlined.Layers,Icons.Outlined.Stars,Icons.Outlined.EmojiEvents,Icons.Outlined.Bolt)
+    var expanded by remember{mutableStateOf(false)}
+    var preferences by remember{mutableStateOf(false)}
+    var appearance by remember{mutableStateOf(false)}
+    var duration by remember{mutableIntStateOf(prefs.getInt("duration",20))}
+    var cloudOpen by remember { mutableStateOf(false) }
+    val scope=rememberCoroutineScope()
+    val scroll=rememberScrollState()
+    val cloudAnchor=remember{androidx.compose.foundation.relocation.BringIntoViewRequester()}
+    LaunchedEffect(cloudOpen){if(cloudOpen)cloudAnchor.bringIntoView()}
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        LevelHero(accountProgress,true)
+        Pane{
+            DashTitle(Icons.Outlined.WorkspacePremium,"Achievements","${awards.count{it.id in unlocked}} / ${awards.size} unlocked"){expanded=!expanded}
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                awards.forEachIndexed{i,a->
+                    val active=a.id in unlocked
+                    Column(Modifier.width(58.dp).clickable{expanded=!expanded},horizontalAlignment=Alignment.CenterHorizontally) {
+                        val tone=if(active)Lilac else Color(0xff9a8da9)
+                        Box(Modifier.size(48.dp).clip(Medal).background(if(active)Color(0xff51227a) else Ink).border(1.5.dp,tone,Medal),
+                            contentAlignment=Alignment.Center){
+                            Icon(if(active)icons[i%icons.size] else Icons.Outlined.Lock,if(active)"Unlocked" else "Locked",tint=tone)
+                        }
+                        Label(a.title,Modifier.padding(top=4.dp),10,color=if(active)Color.White else Mist,center=true)
+                    }
+                }
             }
-            LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
-            Text("${state.xpIntoLevel} / ${state.xpToNextLevel} XP to level ${state.level + 1}", style = MaterialTheme.typography.bodySmall)
+            if(expanded)awards.forEach{a->
+                HorizontalDivider(color=Edge)
+                Row{Label(a.title,Modifier.weight(1f),14,heavy=true);Label("${if(a.id in unlocked)"Unlocked" else "Locked"}  ·  +${a.rewardXp} XP",size=12,color=Lilac)}
+                Label(a.description,size=12,color=Mist)
+            }
         }
+        Box(Modifier.bringIntoViewRequester(cloudAnchor)){CloudPanel(cloudOpen){cloudOpen=!cloudOpen}}
+        Pane {
+            DashTitle(Icons.Outlined.Settings,"Settings")
+            HorizontalDivider(color=Edge)
+            DashTitle(Icons.Outlined.Notifications,"Notifications","Android"){
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,context.packageName))
+            }
+            DashTitle(Icons.Outlined.FitnessCenter,"Training preferences"){preferences=!preferences}
+            if(preferences){
+                Label("Default workout duration in minutes",size=12,color=Mist)
+                Choices(listOf("10","15","20","30","45","60"),{it==duration.toString()}){
+                    duration=it.toInt();prefs.edit().putInt("duration",duration).apply()
+                }
+            }
+            DashTitle(Icons.Outlined.Palette,"App appearance","Dark (Violet)"){appearance=!appearance}
+            if(appearance){
+                var map by remember{mutableStateOf(prefs.getBoolean("map",true))}
+                Label("Default Skills view",size=12,color=Mist)
+                Choices(listOf("Map","List"),{(it=="Map")==map}){map=it=="Map";prefs.edit().putBoolean("map",map).apply()}
+            }
+            DashTitle(Icons.Outlined.Storage,"Data & backup"){cloudOpen=true;scope.launch{cloudAnchor.bringIntoView()}}
+        }
+        Paths(exercises,progress,open)
+        Rewards(xpEvents,accountProgress?.totalXp?:0)
+        Label("CalisthenicsPath  ·  ${accountProgress?.displayName?:"Athlete"}",size=12,color=Mist)
     }
 }
-
 @Composable
 private fun MiniProgressChart(values: List<Float>) {
     val lineColor = MaterialTheme.colorScheme.primary
@@ -943,6 +903,7 @@ private fun rankFor(score: Int): String = when (score) {
     in 12..24 -> "E"
     else -> "F"
 }
+
 
 
 @Composable
@@ -981,136 +942,65 @@ private fun AIFormScreen() {
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("AI Form Checker", style = MaterialTheme.typography.titleLarge)
-        Text("On-device pose estimation for general movement feedback.")
-        Text("Choose one mode. The camera is only shown in Live mode.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilterChip(
-                modifier = Modifier.weight(1f),
-                selected = mode == "Live",
-                onClick = { mode = "Live"; analysis = null; message = null },
-                label = { Text("Live camera") }
-            )
-            FilterChip(
-                modifier = Modifier.weight(1f),
-                selected = mode == "Video",
-                onClick = { mode = "Video"; analysis = null; message = null },
-                label = { Text("Recorded video") }
-            )
+    var running by remember { mutableStateOf(cameraGranted) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Choices(listOf("Live","Recorded"),{it==mode}){
+            if(!isAnalyzing && mode!=it){mode=it;analysis=null;message=null;running=it=="Live" && cameraGranted}
         }
-
-        if (mode == "Live") {
-            if (cameraGranted) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        if (useFrontCamera) "Front camera" else "Back camera",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    OutlinedButton(
-                        onClick = {
-                            useFrontCamera = !useFrontCamera
-                            analysis = null
-                            message = null
-                        }
-                    ) {
-                        Text("Switch camera")
+        val live=mode=="Live"
+        val active=live && cameraGranted && running
+        val switchCamera={useFrontCamera=!useFrontCamera;analysis=null;message=null}
+        Pane(pad=0){
+            Box(Modifier.fillMaxWidth().background(Ink),contentAlignment=Alignment.Center) {
+                if(active) {
+                    key(useFrontCamera) {
+                        LivePoseCamera(useFrontCamera,
+                            onAnalysis={analysis=it;message=null},onFailure={analysis=null;message=it})
                     }
-                }
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LivePoseCamera(
-                            useFrontCamera = useFrontCamera,
-                            onAnalysis = {
-                                analysis = it
-                                message = if (it.isUsable) "Body detected • live analysis active" else "Move into view and keep your side profile visible."
-                            },
-                            onFailure = { message = it }
-                        )
-                        Text(
-                            "Keep the phone stable and your full side profile in frame. You can switch cameras above.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    val usable=analysis?.isUsable==true
+                    Label(if(usable)"●  Pose detected" else "●  Finding pose",Modifier.align(Alignment.TopStart).padding(10.dp)
+                        .background(Color(0xdd0a0b11),RoundedCornerShape(8.dp)).padding(8.dp),12,if(usable)Mint else Lilac,true)
+                    IconButton(onClick=switchCamera,modifier=Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color(0xcc100919),CircleShape)){
+                        Icon(Icons.Outlined.Cameraswitch,"Flip camera")
                     }
+                } else Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                    Image(painterResource(R.drawable.pushup),null,Modifier.fillMaxWidth().height(132.dp))
+                    Label(if(live)"Keep your full side profile in view." else "Select a side-view video. Up to 160 frames are analyzed on this device.",size=14,color=Mist)
+                    Action(if(!live)if(isAnalyzing)"Analyzing…" else "Choose video" else if(cameraGranted)"Start camera" else "Allow camera",
+                        Modifier.fillMaxWidth(),if(live)Icons.Outlined.Videocam else Icons.Outlined.VideoLibrary,enabled=!isAnalyzing){
+                        if(!live)videoPicker.launch("video/*")
+                        else{running=true;message=null;analysis=null;if(!cameraGranted)permissionLauncher.launch(Manifest.permission.CAMERA)}
+                    }
+                    if(isAnalyzing)LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-            } else {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Camera permission required", style = MaterialTheme.typography.titleMedium)
-                        Text("The camera starts only after you grant permission. Video analysis does not require camera access.")
-                        Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                            Text("Allow camera")
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal=14.dp).padding(bottom=12.dp),verticalAlignment=Alignment.CenterVertically){
+                Label("Push-up",Modifier.weight(1f),18,heavy=true)
+                Label("Reps  ",size=14,color=Mist)
+                Label(analysis?.repetitionCount?.toString()?:"—",size=24,color=Lilac,heavy=true)
+            }
+        }
+        if(active) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+            Action("Switch camera",Modifier.weight(1.35f),Icons.Outlined.Cameraswitch,primary=false,click=switchCamera)
+            Action("Stop",Modifier.weight(1f),Icons.Outlined.Stop,primary=false,danger=true){running=false;message="Camera stopped"}
+        }
+        message?.let{Label(it,size=13,color=Mist)}
+        analysis?.let {result->
+            Label("${if(result.isUsable)"Pose confidence" else "Limited visibility"}   ·   ${(result.confidence*100).toInt()}%",size=13,color=if(result.isUsable)Mint else Lilac)
+            result.feedback.chunked(2).forEach {pair->
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    pair.forEach{item->
+                        Pane(Modifier.weight(1f),pad=10){
+                            val good=item.severity==FeedbackSeverity.GOOD
+                            Icon(if(good)Icons.Outlined.CheckCircle else Icons.Outlined.Info,null,tint=if(good)Mint else Lilac)
+                            Label(item.title,size=14,heavy=true)
+                            Label(item.detail,size=12,color=Mist)
                         }
                     }
                 }
             }
-        } else {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Analyze a saved video", style = MaterialTheme.typography.titleMedium)
-                    Text("Choose a video showing one person from the side. The app samples up to 160 frames and analyzes them locally.")
-                    Button(
-                        onClick = { videoPicker.launch("video/*") },
-                        enabled = !isAnalyzing,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (isAnalyzing) "Analyzing…" else "Choose video")
-                    }
-                    if (isAnalyzing) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                }
-            }
+            Label(result.disclaimer,size=12,color=Mist)
         }
-
-        analysis?.let { result ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Live feedback • ${result.exercise}", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        if (result.isUsable) "Pose detected • confidence ${(result.confidence * 100).toInt()}%"
-                        else "Not enough pose data • confidence ${(result.confidence * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (result.isUsable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                    )
-                    Text(
-                        "Detected repetitions: ${result.repetitionCount}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    result.feedback.forEach { item ->
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(item.title, style = MaterialTheme.typography.titleSmall)
-                            Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    Text(result.disclaimer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        message?.let {
-            Card(Modifier.fillMaxWidth()) {
-                Text(it, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-
-        Text("Currently supported movement", style = MaterialTheme.typography.titleMedium)
-        Text("Push-up, using a side view. The current analyzer checks a small set of visible alignment cues; live mode also estimates repetitions. It is not a universal exercise coach.", style = MaterialTheme.typography.bodySmall)
-        Text("Privacy", style = MaterialTheme.typography.titleMedium)
-        Text("Pose detection runs on-device. The selected video is read for analysis and is not uploaded or saved by this feature.")
-        Text("Important", style = MaterialTheme.typography.titleMedium)
-        Text("This is an experimental estimate, not medical advice or a guarantee of safe technique. Use a clear view, keep the phone stable, and stop if something hurts or feels wrong.")
+        Label("Side view only  ·  Video stays on this device",Modifier.fillMaxWidth(),12,Mist,center=true)
     }
 }

@@ -1,6 +1,8 @@
 package com.example.calisthenicsprogress
 
 import android.app.Activity
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,7 +18,7 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-internal fun CloudPanel() {
+internal fun CloudPanel(expanded:Boolean,toggle:()->Unit) {
     val context = LocalContext.current
     val cloud = remember(context) { CloudAccount.get(context) }
     val connected by cloud.connected.collectAsState()
@@ -48,9 +50,15 @@ internal fun CloudPanel() {
         }
     }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Cloud save", style = MaterialTheme.typography.titleLarge)
+    Pane {
+        val synced=connected && last>0 && message=="Synced"
+        DashTitle(Icons.Outlined.Cloud,"Cloud save",when{
+            synced->"✓ Synced"
+            connected->"Connected"
+            else->"Local only"
+        },toggle)
+        if(connected && !synced && !expanded)Label(message,size=12,color=Mist)
+        if(expanded || busy || error.isNotEmpty()) {
             when {
                 !cloud.configured -> Text("Local only • Firebase is not configured in this build.")
                 !connected -> {
@@ -87,3 +95,4 @@ internal fun CloudPanel() {
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
     )
 }
+
