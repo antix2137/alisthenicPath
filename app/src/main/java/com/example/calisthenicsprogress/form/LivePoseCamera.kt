@@ -77,14 +77,17 @@ fun LivePoseCamera(
                         } else {
                             val width = proxy.width
                             val height = proxy.height
+                            val rotation = proxy.imageInfo.rotationDegrees
+                            val mappedWidth = if (rotation == 90 || rotation == 270) height else width
+                            val mappedHeight = if (rotation == 90 || rotation == 270) width else height
                             val timestamp = proxy.imageInfo.timestamp / 1_000_000L
-                            val input = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
+                            val input = InputImage.fromMediaImage(mediaImage, rotation)
                             detector.process(input)
                                 .addOnSuccessListener(mainExecutor) { pose ->
                                     val now = System.currentTimeMillis()
                                     if (active.get() && now - lastPublished.get() >= 250L) {
                                         lastPublished.set(now)
-                                        val frame = PoseFrameMapper.fromPose(pose, width, height, timestamp)
+                                        val frame = PoseFrameMapper.fromPose(pose, mappedWidth, mappedHeight, timestamp)
                                         val feedback = PoseFormEvaluator.evaluatePushUp(frame)
                                         currentOnAnalysis(feedback.copy(repetitionCount = repCounter.update(frame)))
                                     }
