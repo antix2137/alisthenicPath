@@ -13,6 +13,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -260,76 +261,188 @@ private fun SkillsScreen(
     var selectedDetail by remember { mutableStateOf<Exercise?>(null) }
     val definitions = remember(exercises) { exercises.map { it.toSkillDefinition() } }
     val progressModels = remember(progressById) { progressById.mapValues { it.value.toSkillProgress() } }
-    val unlockedIds = remember(definitions, progressModels) { SkillUnlockEngine.unlockedSkills(definitions, progressModels).map { it.id }.toSet() }
+    val unlockedIds = remember(definitions, progressModels) {
+        SkillUnlockEngine.unlockedSkills(definitions, progressModels).map { it.id }.toSet()
+    }
+    val treeItems = remember(exercises, selectedTree) {
+        exercises.filter { it.tree == selectedTree }.sortedBy { it.orderIndex }
+    }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val indexById = remember(treeItems) { treeItems.mapIndexed { index, exercise -> exercise.id to index + 1 }.toMap() }
+    val masteredCount = treeItems.count { progressById[it.id]?.let { saved -> saved.mastered || saved.masteryStage == "MASTERED" } == true }
+    val availableCount = treeItems.count { it.id in unlockedIds }
+
+    fun openNode(id: String) {
+        val index = indexById[id] ?: return
+        scope.launch { listState.animateScrollToItem(index) }
+    }
+
     Column(Modifier.fillMaxSize()) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             skillTrees.forEach { tree ->
                 FilterChip(
                     selected = selectedTree == tree,
-                    onClick = { onTreeSelected(tree) },
+                    onClick = {
+                        onTreeSelected(tree)
+                        scope.launch { listState.scrollToItem(0) }
+                    },
                     label = { Text(tree) }
                 )
             }
         }
         Spacer(Modifier.height(8.dp))
-        val treeItems = exercises.filter { it.tree == selectedTree }.sortedBy { it.orderIndex }
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+            contentPadding = PaddingValues(bottom = 16.dp)
+        ) {
+            item(key = "tree-overview-$selectedTree") {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("$selectedTree SKILL MAP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("$masteredCount / ${treeItems.size} mastered", style = MaterialTheme.typography.titleMedium)
+                            Text("$availableCount available", style = MaterialTheme.typography.labelMedium)
+                        }
+                        LinearProgressIndicator(
+                            progress = { if (treeItems.isEmpty()) 0f else masteredCount.toFloat() / treeItems.size },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text("Tap a node or one of its prerequisite links to navigate the skill network.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             items(treeItems, key = { it.id }) { exercise ->
                 val saved = progressById[exercise.id]
                 val unlocked = exercise.id in unlockedIds
-                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Surface(
-                            modifier = Modifier.size(34.dp),
-                            shape = CircleShape,
-                            color = when {
-                                saved?.mastered == true -> MaterialTheme.colorScheme.primary
-                                unlocked -> MaterialTheme.colorScheme.secondaryContainer
-                                else -> MaterialTheme.colorScheme.surfaceVariant
+                val isMastered = saved?.mastered == true || saved?.masteryStage == "MASTERED"
+                val masteryLabel = saved?.masteryStage?.takeIf { it != "UNLEARNED" }
+                    ?: if (isMastered) "MASTERED" else if ((saved?.bestValue ?: 0) > 0) "PRACTICED" else "UNLEARNED"
+                val ratio = if (exercise.targetValue <= 0) 0f else
+                    ((saved?.bestValue ?: 0).toFloat() / exercise.targetValue).coerceIn(0f, 1f)
+                val prerequisiteGroups = exercise.prerequisiteGroups()
+                val children = treeItems.filter { candidate ->
+                    candidate.prerequisiteGroups().any { group -> exercise.id in group }
+                }
+                val statusColor = when {
+                    isMastered -> MaterialTheme.colorScheme.primary
+                    unlocked -> MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.outline
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { selectedDetail = exercise },
+                    border = androidx.compose.foundation.BorderStroke(
+                        width = if (unlocked) 1.dp else 0.5.dp,
+                        color = if (isMastered) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                        else MaterialTheme.colorScheme.outlineVariant
+                    )
+                ) {
+                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Surface(
+                                modifier = Modifier.size(42.dp),
+                                shape = CircleShape,
+                                color = when {
+                                    isMastered -> MaterialTheme.colorScheme.primaryContainer
+                                    unlocked -> MaterialTheme.colorScheme.tertiaryContainer
+                                    else -> MaterialTheme.colorScheme.surfaceVariant
+                                }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("${exercise.orderIndex}", style = MaterialTheme.typography.titleMedium)
+                                }
                             }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("${exercise.orderIndex}", style = MaterialTheme.typography.labelMedium)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                                Text("${exercise.difficulty} • ${exercise.targetValue} ${exercise.targetUnit}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    when {
+                                        isMastered -> "MASTERED"
+                                        unlocked -> "AVAILABLE"
+                                        else -> "LOCKED"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = statusColor
+                                )
+                                Text(masteryLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Box(Modifier.padding(top = 4.dp).width(2.dp).height(92.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                    }
-                    Card(Modifier.weight(1f).clickable { selectedDetail = exercise }) {
-                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("${exercise.orderIndex}. ${exercise.name}", style = MaterialTheme.typography.titleMedium)
-                                Text("${if (exercise.targetIsMasteryBenchmark) "Benchmark" else "Target"}: ${exercise.targetValue} ${exercise.targetUnit}", style = MaterialTheme.typography.bodySmall)
+                        LinearProgressIndicator(
+                            progress = { ratio },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = statusColor
+                        )
+                        Text(
+                            if (saved == null || saved.bestValue == 0) "No result recorded yet"
+                            else "Best: ${saved.bestValue} / ${exercise.targetValue} ${exercise.targetUnit}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (prerequisiteGroups.isNotEmpty()) {
+                            Text("REQUIRES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            prerequisiteGroups.forEachIndexed { groupIndex, group ->
+                                if (groupIndex > 0) {
+                                    Text("OR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    group.forEachIndexed { prereqIndex, id ->
+                                        if (prereqIndex > 0) Text("+", style = MaterialTheme.typography.labelSmall)
+                                        val prerequisite = exercises.firstOrNull { it.id == id }
+                                        AssistChip(
+                                            onClick = { openNode(id) },
+                                            label = { Text(prerequisite?.name ?: id, maxLines = 1) },
+                                            enabled = id in indexById
+                                        )
+                                    }
+                                }
                             }
-                            Text(
-                                when {
-                                    saved?.mastered == true -> "MASTERED"
-                                    unlocked -> "AVAILABLE"
-                                    else -> "LOCKED PATH"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (saved?.mastered == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        }
+                        if (children.isNotEmpty()) {
+                            Text("UNLOCKS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                children.take(4).forEach { child ->
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = { openNode(child.id) },
+                                        label = { Text(child.name, maxLines = 1) }
+                                    )
+                                }
+                                if (children.size > 4) {
+                                    Text("+${children.size - 4} more", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
                         }
                         Text(exercise.trainingNote.ifBlank { exercise.description }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${exercise.difficulty} • ${exercise.equipment}${if (exercise.requiresBothSides) " • both sides" else ""}", style = MaterialTheme.typography.labelSmall)
-                        Text("Requires: ${exercise.prerequisiteDisplay(exercises)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (exercise.requiresTechniqueReview) Text("Technique note: ${exercise.reviewLabel}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
-                        if (saved != null) Text("Best: ${saved.bestValue} ${exercise.targetUnit}")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { selectedExercise = exercise }, enabled = unlocked, modifier = Modifier.weight(1f)) {
-                                Text("Log result")
-                            }
-                            Button(onClick = { onMarkMastered(exercise) }, enabled = unlocked || saved?.mastered == true, modifier = Modifier.weight(1f)) {
-                                Text(if (saved?.mastered == true) "Reconfirm" else "I can do this")
-                            }
+                            OutlinedButton(
+                                onClick = { selectedExercise = exercise },
+                                enabled = unlocked,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Log result") }
+                            Button(
+                                onClick = { onMarkMastered(exercise) },
+                                enabled = unlocked || isMastered,
+                                modifier = Modifier.weight(1f)
+                            ) { Text(if (isMastered) "Reconfirm" else "I can do this") }
                         }
-                    }
                     }
                 }
             }
         }
     }
+
     selectedExercise?.let { exercise ->
         ResultDialog(exercise = exercise, onDismiss = { selectedExercise = null }, onSave = { value ->
             onSaveResult(exercise, value)
