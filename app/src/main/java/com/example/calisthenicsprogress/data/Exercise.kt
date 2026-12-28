@@ -34,5 +34,7 @@ data class UserProgress(
     @PrimaryKey val exerciseId: String,
     val bestValue: Int = 0,
     val mastered: Boolean = false,
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "'UNLEARNED'") val masteryStage: String = "UNLEARNED",
+    @ColumnInfo(defaultValue = "'[]'") val awardedMilestonesJson: String = "[]"
 )
