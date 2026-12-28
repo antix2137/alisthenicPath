@@ -103,3 +103,37 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+  windows-signing-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test Windows PowerShell 5.1 key generation and reuse
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $key = Join-Path $HOME '.android/calisthenics-path-test.p12'
+          if (Test-Path -LiteralPath $key) { throw 'Expected a fresh runner' }
+          ./scripts/Setup-TestSigning.ps1 -FingerprintsOnly
+          $before = (Get-FileHash -LiteralPath $key -Algorithm SHA256).Hash
+          ./scripts/Setup-TestSigning.ps1 -FingerprintsOnly
+          if ((Get-FileHash -LiteralPath $key -Algorithm SHA256).Hash -ne $before) { throw 'Key was replaced' }
+          $jks = Join-Path $env:RUNNER_TEMP 'test-debug.jks'
+          java scripts/PrepareDebugKey.java "$key" "$jks"
+          if ($LASTEXITCODE -ne 0) { throw 'Java could not import the Windows key' }
+          $cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new(
+              $key, 'android', [Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet)
+          try {
+              $info = keytool -list -v -alias androiddebugkey -keystore "$jks" -storepass android
+              if ($LASTEXITCODE -ne 0 -or ($info -join "`n") -notmatch [regex]::Escape(($cert.Thumbprint -replace '(..)(?=.)', '$1:'))) {
+                  throw 'Converted certificate fingerprint mismatch'
+              }
+          } finally {
+              $cert.Dispose()
+              Remove-Item -LiteralPath $jks, $key -ErrorAction SilentlyContinue
+          }

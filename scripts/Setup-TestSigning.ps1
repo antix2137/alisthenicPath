@@ -9,20 +9,43 @@ $secret = 'CP_TEST_KEYSTORE_BASE64'
 if (-not (Test-Path -LiteralPath $keyPath)) {
     if ($GoogleServices) { throw 'Najpierw skonfiguruj klucz testowy na tym komputerze.' }
     [void][IO.Directory]::CreateDirectory($folder)
-    $rsa = [Security.Cryptography.RSA]::Create()
-    try {
-        $rsa.KeySize = 2048
-        $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new(
-            'CN=CalisthenicsPath Test', $rsa, [Security.Cryptography.HashAlgorithmName]::SHA256,
-            [Security.Cryptography.RSASignaturePadding]::Pkcs1)
-        $now = [DateTimeOffset]::UtcNow
-        $cert = $request.CreateSelfSigned($now.AddDays(-1), $now.AddYears(30))
+    # Windows PowerShell 5.1 uses a different RSA provider. Create an exportable
+    # temporary certificate with the Windows certificate cmdlets instead.
+    if ($env:OS -eq 'Windows_NT') {
+        $tempPath = Join-Path $folder ([Guid]::NewGuid().ToString() + '.p12')
+        $cert = $null
         try {
-            $bytes = $cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, 'android')
-            $stream = [IO.File]::Open($keyPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
-            try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
-        } finally { $cert.Dispose() }
-    } finally { $rsa.Dispose() }
+            $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=CalisthenicsPath Test' `
+                -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 `
+                -KeyExportPolicy Exportable -KeyUsage DigitalSignature `
+                -CertStoreLocation 'Cert:\CurrentUser\My' `
+                -NotBefore (Get-Date).AddDays(-1) -NotAfter (Get-Date).AddYears(30)
+            $password = ConvertTo-SecureString 'android' -AsPlainText -Force
+            Export-PfxCertificate -Cert $cert -FilePath $tempPath -Password $password `
+                -CryptoAlgorithmOption TripleDES_SHA1 -ErrorAction Stop | Out-Null
+            [IO.File]::Move($tempPath, $keyPath)
+        } finally {
+            if (Test-Path -LiteralPath $tempPath) { Remove-Item -LiteralPath $tempPath }
+            if ($null -ne $cert) {
+                Remove-Item -LiteralPath ('Cert:\CurrentUser\My\' + $cert.Thumbprint) -DeleteKey -ErrorAction Continue
+            }
+        }
+    } else {
+        $rsa = [Security.Cryptography.RSA]::Create()
+        try {
+            $rsa.KeySize = 2048
+            $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new(
+                'CN=CalisthenicsPath Test', $rsa, [Security.Cryptography.HashAlgorithmName]::SHA256,
+                [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+            $now = [DateTimeOffset]::UtcNow
+            $cert = $request.CreateSelfSigned($now.AddDays(-1), $now.AddYears(30))
+            try {
+                $bytes = $cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, 'android')
+                $stream = [IO.File]::Open($keyPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+                try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+            } finally { $cert.Dispose() }
+        } finally { $rsa.Dispose() }
+    }
 }
 $loaded = [Security.Cryptography.X509Certificates.X509Certificate2]::new(
     $keyPath, 'android', [Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet)
