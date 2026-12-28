@@ -986,6 +986,11 @@ private fun AIFormScreen() {
                         style = MaterialTheme.typography.labelMedium,
                         color = if (result.isUsable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                     )
+                    Text(
+                        "Detected repetitions: ${result.repetitionCount}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                     result.feedback.forEach { item ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(item.title, style = MaterialTheme.typography.titleSmall)
