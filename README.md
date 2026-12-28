@@ -1,37 +1,56 @@
-# Calisthenics Path 0.2 — Android source
+# Calisthenics Path 0.3.0
 
-An original offline-first Android calisthenics skill tracker. The project is inspired by the general idea of skill-tree fitness apps; it does not contain proprietary Awaken source code, artwork, videos or verified official exercise standards.
+Calisthenics Path is an offline-first Android app for tracking calisthenics skills, planning workouts and reviewing training progress.
 
-## Included in this source snapshot
+## Features
 
 - Four skill paths: PUSH, PULL, CORE and LEGS.
-- Bundled offline catalogue of 125 stable skill IDs: 33 PUSH, 33 PULL, 30 CORE and 29 LEGS.
-- Branching prerequisite groups: all prerequisites inside one group are required (AND); separate groups are alternatives (OR).
-- Cross-tree prerequisites where a movement reasonably depends on another path.
-- Skill detail metadata: difficulty, benchmark target, equipment, mastery thresholds, both-side flag, technique-review label and training note.
-- Locked / available / mastered states, progress logging and local persistence.
-- Workout generator using unlocked, workout-eligible BEGINNER / INTERMEDIATE skills; advanced and elite skills are not automatically selected.
-- Session controls: warm-up/cool-down estimates, sets, work labels, rest intervals and countdown timer.
-- Local workout session history, including partial sessions.
-- Room migrations 2→3→4→5 and a first-import mapping from the previous 32-skill prototype IDs to stable 0.2 IDs.
-- Existing progress is stored separately from catalogue metadata and is not intentionally cleared by the included migrations.
+- Offline catalogue of 125 skills: 33 PUSH, 33 PULL, 30 CORE and 29 LEGS.
+- Skill prerequisites, difficulty and equipment details, locked / available / mastered states, and local progress tracking.
+- Workout generator with sets, work labels, warm-up and cool-down estimates, rest intervals and countdown timer.
+- Workout history, including partially completed sessions.
+- XP, levels, achievements and progress milestones.
+- Stats with progress charts, date filters, personal records and XP history.
+- Profile overview with level, achievements and progress across the four paths.
+- AI Form Checker with on-device pose detection, live camera mode, front/back camera switching, push-up rep tracking and recorded-video analysis.
+- Local Room database for offline persistence.
 
-## Build environment
+## AI Form scope in 0.3
 
-- Android Studio with JDK 17
-- Android SDK Platform 35
-- Minimum Android version: Android 8.0 (API 26)
+AI Form is an experimental feature and currently focuses on push-ups. It is not a universal technique coach and does not support full multi-exercise analysis yet. Broader exercise coverage, deeper technique evaluation and additional device refinement are planned for 0.4.
 
-Open the `CalisthenicsPath` folder in Android Studio and allow it to configure/sync Gradle. This source snapshot does not include Gradle wrapper scripts or the wrapper JAR, so the build has not been verified in this workspace. No APK is included.
+## Requirements
 
-## Verification
+- Android 8.0 (API 26) or newer.
+- Android SDK Platform 36.
+- JDK 17.
+- Gradle 8.11.1 (the CI workflow installs this version).
 
-Pure Kotlin checks and the Python catalogue validator are in the sibling `CalisthenicsPath_0.2_Prebuild/` folder. They pass for the catalogue, skill unlock engine and workout generator. These checks do not replace a full Android build or physical-device testing.
+## Build
 
-## Known limitations
+Open the repository in Android Studio and allow Gradle sync to complete. The repository currently does not include Gradle wrapper scripts, so from the project root you can run the same tasks used by CI with a local Gradle 8.11.1 installation:
 
-- The branching graph and mastery benchmarks are structured draft data, not a coach-certified progression plan. Advanced skills and movement-specific standards need qualified review before public release.
-- XP milestone rules exist in the Kotlin model, but a persisted XP event ledger and atomic Room award transactions are still pending.
-- Stats, streaks, personal records, profile and settings are not complete.
-- AI Form Checker is still a placeholder UI plus an initial rule evaluator; live camera access, video import and a real on-device pose model are not integrated.
-- Local data can still be lost if the app is uninstalled without a backup/export.
+```bash
+gradle --no-daemon testDebugUnitTest assembleDebug
+```
+
+The debug APK is generated at:
+
+```
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+GitHub Actions also builds the debug APK and publishes it as the `CalisthenicsPath-debug-apk` workflow artifact.
+
+## Data and limitations
+
+- Training data is stored locally on the device; there is no cloud sync or account backup in this version.
+- Uninstalling the app can remove locally stored progress. Export/restore is not currently available.
+- Skill benchmarks and progression relationships are structured guidance, not a substitute for qualified coaching.
+- AI Form results are experimental and should be treated as feedback assistance, not medical or professional coaching advice.
+
+## Version
+
+- Version name: 0.3.0
+- Version code: 2
+- Minimum Android version: 8.0 (API 26)
