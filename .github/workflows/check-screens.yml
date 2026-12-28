@@ -59,9 +59,15 @@ jobs:
           run-id: 52395665314
           github-token: ${{ github.token }}
           path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: CalisthenicsPath-debug-apk
+          run-id: 52389119458
+          github-token: ${{ github.token }}
+          path: previous
       - name: Exercise all screens
         run: |
-          adb install candidate/app-debug.apk
+          adb install previous/app-debug.apk
           adb shell am start -W -n com.example.calisthenicsprogress/.MainActivity
           python3 scripts/check_screens.py || { adb logcat -d -b crash | tail -75; exit 1; }
       - uses: actions/upload-artifact@v4
