@@ -67,6 +67,7 @@ jobs:
           path: previous
       - name: Exercise all screens
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb install previous/app-debug.apk
           adb shell am start -W -n com.example.calisthenicsprogress/.MainActivity
           python3 scripts/check_screens.py || { adb logcat -d -b crash | tail -75; exit 1; }
