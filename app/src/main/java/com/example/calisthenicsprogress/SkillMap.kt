@@ -1,0 +1,175 @@
+package com.example.calisthenicsprogress
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import com.example.calisthenicsprogress.data.Exercise
+import com.example.calisthenicsprogress.data.UserProgress
+import com.example.calisthenicsprogress.workouts.prerequisiteGroups
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+// Each group starts on a new row of the supplied 629 x 2048 sheet.
+// Coordinates are tied to the stable catalogue IDs, never the filtered list index.
+internal fun pictureOrigin(id: String): IntOffset? {
+    val index = (id.substringAfterLast('_').toIntOrNull() ?: return null) - 1
+    val (count, top) = when (id.substringBefore('_')) {
+        "push" -> 33 to listOf(31,130,228,333,431)
+        "pull" -> 33 to listOf(544,642,740,838,936)
+        "core" -> 30 to listOf(1049,1147,1245,1344,1441)
+        "legs" -> 29 to listOf(1554,1652,1750,1848,1946)
+        else -> return null
+    }
+    if (index !in 0 until count) return null
+    return IntOffset(listOf(10,98,186,274,362,450,538)[index % 7], top[index / 7])
+}
+
+@Composable
+private fun sheet(): ImageBitmap? {
+    val assets = LocalContext.current.assets
+    return produceState<ImageBitmap?>(null, assets) {
+        value = withContext(Dispatchers.IO) {
+            assets.open("skill_icons.webp").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        }
+    }.value
+}
+
+@Composable
+internal fun SkillPicture(id: String, modifier: Modifier, image: ImageBitmap? = sheet()) {
+    val origin = pictureOrigin(id) ?: return
+    Canvas(modifier) {
+        if (image != null) drawImage(image, srcOffset = origin, srcSize = IntSize(82,82),
+            dstSize = IntSize(size.width.toInt(),size.height.toInt()), filterQuality = FilterQuality.Medium)
+    }
+}
+
+internal data class MapSlot(val column: Float, val row: Int)
+
+internal fun skillLayout(parents: Map<String,List<String>>): Map<String,MapSlot> {
+    val depth = mutableMapOf<String,Int>()
+    fun level(id: String, path: Set<String>): Int {
+        depth[id]?.let { return it }
+        if (id in path) return 0
+        val row = parents[id].orEmpty().filter { it in parents }
+            .maxOfOrNull { level(it, path + id) + 1 } ?: 0
+        depth[id] = row
+        return row
+    }
+    val rows = parents.keys.groupBy { level(it, emptySet()) }
+    val positions = mutableMapOf<String,MapSlot>()
+    for ((row, ids) in rows.toSortedMap()) {
+        val sorted = ids.sortedBy { id ->
+            val previous = parents[id].orEmpty().mapNotNull { positions[it]?.column }
+            if (previous.isEmpty()) 0f else previous.average().toFloat()
+        }
+        sorted.forEachIndexed { index, id ->
+            positions[id] = MapSlot(index - (ids.size - 1) / 2f, row)
+        }
+    }
+    return positions
+}
+
+@Composable
+internal fun SkillMap(
+    items: List<Exercise>, progress: Map<String,UserProgress>, available: Set<String>,
+    modifier: Modifier, open: (Exercise) -> Unit
+) {
+    val parents = remember(items) { items.associate { it.id to it.prerequisiteGroups().flatten().distinct() } }
+    val layout = remember(parents) { skillLayout(parents) }
+    val image = sheet()
+    val density = LocalDensity.current.density
+    val violet = Color(0xFFBB91FF)
+    val green = Color(0xFF69E6BA)
+    fun mastered(id: String) = progress[id]?.let { it.mastered || it.masteryStage == "MASTERED" } == true
+    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().background(Color(0xFF09070F))) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        var zoom by remember(w,h) { mutableFloatStateOf(1f) }
+        var offset by remember(w,h) { mutableStateOf(Offset.Zero) }
+        val span = layout.values.maxOfOrNull { kotlin.math.abs(it.column) } ?: 0f
+        val last = layout.values.maxOfOrNull { it.row } ?: 0
+        fun move(center: Offset, pan: Offset, factor: Float) {
+            val scale = (zoom * factor).coerceIn(.68f, 1.65f)
+            val point = center - Offset(w/2,0f)
+            val next = point + pan - (point - offset) * (scale / zoom)
+            val xLimit = ((span * 124 + 66) * density * scale - w/2).coerceAtLeast(0f)
+            val yLimit = ((last * 168 + 172) * density * scale - h).coerceAtLeast(0f)
+            offset = Offset(next.x.coerceIn(-xLimit,xLimit), next.y.coerceIn(-yLimit,0f))
+            zoom = scale
+        }
+        val step = density * zoom
+        fun center(slot: MapSlot) = offset + Offset(w/2 + slot.column * 124 * step, (slot.row * 168 + 52) * step)
+        Box(Modifier.fillMaxSize().pointerInput(layout,w,h) {
+            detectTransformGestures { centroid, pan, scale, _ -> move(centroid,pan,scale) }
+        }) {
+            Canvas(Modifier.fillMaxSize()) {
+                for ((child, links) in parents) {
+                    val end = center(layout.getValue(child)) - Offset(0f,38*step)
+                    for (id in links) {
+                        val parent = layout[id] ?: continue
+                        val start = center(parent) + Offset(0f,75*step)
+                        val mid = (start.y+end.y)/2
+                        val line = Path().apply {
+                            moveTo(start.x,start.y)
+                            cubicTo(start.x,mid,end.x,mid,end.x,end.y)
+                        }
+                        val tone = if (mastered(id)) green else violet.copy(alpha=.52f)
+                        drawPath(line,tone.copy(alpha=.1f),style=Stroke(7*step))
+                        drawPath(line,tone,style=Stroke(1.7f*step))
+                        drawCircle(tone,3*step,end)
+                    }
+                }
+            }
+            for (item in items) {
+                val pos = center(layout.getValue(item.id))
+                if (pos.y < -100*step || pos.y > h+60*step || pos.x !in -64*step..w+64*step) continue
+                val done = mastered(item.id)
+                val unlocked = item.id in available
+                val tone = when {
+                    done -> green
+                    unlocked -> violet
+                    else -> Color(0xFF9588AC)
+                }
+                val status = when {
+                    done -> "✓ Mastered"
+                    unlocked -> "Available"
+                    else -> "Locked"
+                }
+                Column(Modifier.offset { IntOffset((pos.x-58*step).toInt(),(pos.y-38*step).toInt()) }
+                    .requiredWidth((116*zoom).dp).clickable { open(item) },
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    SkillPicture(item.id,Modifier.size((76*zoom).dp)
+                        .border(if (done) 2.dp else 1.dp,tone,RoundedCornerShape((10*zoom).dp))
+                        .graphicsLayer { alpha = if (done || unlocked) 1f else .52f },image)
+                    Text(item.name, color=Color.White, fontSize=(12*zoom).sp, lineHeight=(14*zoom).sp,
+                        textAlign=TextAlign.Center, maxLines=2, overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(status, color=tone, fontSize=(10*zoom).sp, lineHeight=(12*zoom).sp)
+                }
+            }
+        }
+        Row(Modifier.align(Alignment.BottomEnd).background(Color(0xF0171125),RoundedCornerShape(18.dp))) {
+            TextButton(onClick = { move(Offset(w/2,h/2),Offset.Zero,.8f) }) { Text("−") }
+            TextButton(onClick = { offset=Offset.Zero; zoom=1f }) { Text("Reset") }
+            TextButton(onClick = { move(Offset(w/2,h/2),Offset.Zero,1.25f) }) { Text("+") }
+        }
+    }
+}

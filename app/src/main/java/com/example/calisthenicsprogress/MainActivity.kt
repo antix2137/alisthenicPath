@@ -276,6 +276,7 @@ private fun SkillsScreen(
     val treeItems = remember(exercises, selectedTree) {
         exercises.filter { it.tree == selectedTree }.sortedBy { it.orderIndex }
     }
+    var showMap by remember { mutableStateOf(true) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val indexById = remember(treeItems) { treeItems.mapIndexed { index, exercise -> exercise.id to index + 1 }.toMap() }
@@ -294,14 +295,24 @@ private fun SkillsScreen(
                     selected = selectedTree == tree,
                     onClick = {
                         onTreeSelected(tree)
-                        scope.launch { listState.scrollToItem(0) }
+                        if (!showMap) scope.launch { listState.scrollToItem(0) }
                     },
                     label = { Text(tree) }
                 )
             }
         }
         Spacer(Modifier.height(8.dp))
-        LazyColumn(
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("$masteredCount / ${treeItems.size} mastered", Modifier.weight(1f))
+            TextButton(onClick = { showMap = !showMap }) {
+                Text(if (showMap) "Show list" else "Show map")
+            }
+        }
+        if (showMap) {
+            key(selectedTree) {
+                SkillMap(treeItems, progressById, unlockedIds, Modifier.weight(1f)) { selectedDetail = it }
+            }
+        } else LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -466,7 +477,8 @@ private fun SkillsScreen(
             onDismissRequest = { selectedDetail = null },
             title = { Text(exercise.name) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkillPicture(exercise.id, Modifier.size(82.dp).align(androidx.compose.ui.Alignment.CenterHorizontally))
                     Text("${exercise.tree} • ${exercise.difficulty}")
                     Text("Target: ${exercise.targetValue} ${exercise.targetUnit}")
                     Text("Equipment: ${exercise.equipment}")
