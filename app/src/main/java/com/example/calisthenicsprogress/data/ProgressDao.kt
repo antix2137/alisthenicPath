@@ -76,4 +76,7 @@ interface ProgressDao {
 
     @Query("SELECT * FROM achievement_unlocks ORDER BY unlockedAtEpochMillis DESC")
     fun observeAchievementUnlocks(): Flow<List<AchievementUnlockEntity>>
+
+    @Query("SELECT achievementId FROM achievement_unlocks")
+    suspend fun getAchievementUnlocks(): List<String>
 }
