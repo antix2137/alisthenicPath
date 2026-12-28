@@ -39,34 +39,70 @@ data class FormAnalysis(
  */
 object PoseFormEvaluator {
     fun evaluatePushUp(frame: PoseFrame): FormAnalysis {
-        val required = listOf(Joint.LEFT_SHOULDER, Joint.LEFT_HIP, Joint.LEFT_ANKLE, Joint.LEFT_ELBOW)
-        val points = required.mapNotNull { frame.points[it] }
-        val confidence = if (points.isEmpty()) 0f else points.map { it.confidence }.average().toFloat()
-        if (points.size != required.size || confidence < 0.55f) {
+        val candidateSides = listOf(
+            listOf(
+                Joint.LEFT_SHOULDER, Joint.LEFT_HIP, Joint.LEFT_ANKLE,
+                Joint.LEFT_ELBOW, Joint.LEFT_WRIST
+            ),
+            listOf(
+                Joint.RIGHT_SHOULDER, Joint.RIGHT_HIP, Joint.RIGHT_ANKLE,
+                Joint.RIGHT_ELBOW, Joint.RIGHT_WRIST
+            )
+        )
+        val visibleSide = candidateSides.mapNotNull { joints ->
+            val points = joints.mapNotNull { frame.points[it] }
+            if (points.size != joints.size) null else points
+        }.maxByOrNull { points -> points.map { it.confidence }.average() }
+
+        val confidence = visibleSide?.map { it.confidence }?.average()?.toFloat() ?: 0f
+        if (visibleSide == null || confidence < 0.55f) {
             return FormAnalysis(
                 exercise = "Push-up",
-                feedback = listOf(FormFeedback("Body not fully visible", "Move the phone farther away and use a side view with your shoulder, hip, elbow and ankle in frame.", FeedbackSeverity.CAUTION)),
+                feedback = listOf(
+                    FormFeedback(
+                        "Body not fully visible",
+                        "Use a side view that keeps one shoulder, hip, elbow, wrist and ankle visible.",
+                        FeedbackSeverity.CAUTION
+                    )
+                ),
                 confidence = confidence,
                 isUsable = false
             )
         }
 
-        val shoulder = frame.points.getValue(Joint.LEFT_SHOULDER)
-        val hip = frame.points.getValue(Joint.LEFT_HIP)
-        val ankle = frame.points.getValue(Joint.LEFT_ANKLE)
-        val elbow = frame.points.getValue(Joint.LEFT_ELBOW)
+        val shoulder = visibleSide[0]
+        val hip = visibleSide[1]
+        val ankle = visibleSide[2]
+        val elbow = visibleSide[3]
+        val wrist = visibleSide[4]
         val trunkAngle = angleDegrees(shoulder, hip, ankle)
         val feedback = mutableListOf<FormFeedback>()
         if (trunkAngle != null && trunkAngle < 155f) {
-            feedback += FormFeedback("Check body alignment", "Your shoulder–hip–ankle line appears to bend. Try keeping your trunk steady.", FeedbackSeverity.TIP)
+            feedback += FormFeedback(
+                "Check body alignment",
+                "Your shoulder–hip–ankle line appears to bend. Try keeping your trunk steady.",
+                FeedbackSeverity.TIP
+            )
         } else {
-            feedback += FormFeedback("Body line looks steady", "The visible shoulder–hip–ankle alignment looks consistent in this frame.", FeedbackSeverity.GOOD)
+            feedback += FormFeedback(
+                "Body line looks steady",
+                "The visible shoulder–hip–ankle alignment looks consistent in this frame.",
+                FeedbackSeverity.GOOD
+            )
         }
-        val elbowAngle = angleDegrees(shoulder, elbow, frame.points[Joint.LEFT_WRIST])
+        val elbowAngle = angleDegrees(shoulder, elbow, wrist)
         if (elbowAngle != null && elbowAngle > 165f) {
-            feedback += FormFeedback("Arm nearly straight", "This may be the top position of a repetition.", FeedbackSeverity.GOOD)
+            feedback += FormFeedback(
+                "Arm nearly straight",
+                "This may be the top position of a repetition.",
+                FeedbackSeverity.GOOD
+            )
         } else if (elbowAngle != null) {
-            feedback += FormFeedback("Arm is bent", "This may be part of the lowering or pushing phase. A single frame cannot judge the full repetition.", FeedbackSeverity.TIP)
+            feedback += FormFeedback(
+                "Arm is bent",
+                "This may be part of the lowering or pushing phase. A single frame cannot judge the full repetition.",
+                FeedbackSeverity.TIP
+            )
         }
         return FormAnalysis("Push-up", feedback, confidence, true)
     }
