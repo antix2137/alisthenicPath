@@ -2,12 +2,27 @@ name: Android build
 on:
   push:
     branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'prebuild/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-build.yml'
   pull_request:
     branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'prebuild/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-build.yml'
   workflow_dispatch:
 
 jobs:
   assemble-debug:
+    if: hashFiles('settings.gradle.kts', 'app/build.gradle.kts') != ''
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
