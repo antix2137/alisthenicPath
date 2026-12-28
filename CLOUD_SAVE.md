@@ -18,6 +18,17 @@ The app still uses Room v6. Sign-in is opt-in. Builds without a matching Firebas
 - The snapshot limit is 900,000 compressed bytes or 12 MB decoded. A larger history needs a paginated format before rollout. No settings, custom plans, goals, camera media or AI analysis are transferred. Only the five persisted training collections are in scope.
 - Cloud deletion needs connectivity and fresh Google authentication. Firestore deletion and Firebase Auth deletion are separate operations. Retry if interrupted. Previously downloaded local copies remain on devices.
 
+## Run the rules tests locally
+
+From the repository root, use Node 24 and Java 25 with the Standard edition emulator. No Firebase credentials or production project are needed. The test refuses to run against a non-local host.
+
+```sh
+npm install --prefix cloud-tests --no-package-lock --ignore-scripts
+npx -y firebase-tools@latest emulators:exec --project demo-calisthenics-path --only firestore "node cloud-tests/firestore.cjs"
+```
+
+This checks access for the owner, other users and guests, transaction updates, deletion, the byte limit, field types, server timestamps and blocked collection queries. Mocked Google claims do not exercise the Android OAuth flow.
+
 ## Before release
 
 - Verify unauthenticated, wrong-UID, list, oversized and invalid-schema requests fail in the Firestore emulator. Verify owner get, write and delete.
