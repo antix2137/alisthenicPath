@@ -94,13 +94,29 @@ internal fun skillLayout(parents: Map<String,List<String>>): Map<String,MapSlot>
     return positions
 }
 
+// Wrap only the initial chain, leaving the dependency graph and unlock rules intact.
+internal fun displayLayout(slots:Map<String, MapSlot>):Map<String, MapSlot>{
+    val prefix=slots.values.groupingBy{it.row}.eachCount().toSortedMap().entries.takeWhile{it.value==1}.size
+    if(prefix<3)return slots
+    val rows=(prefix+2)/3
+    return slots.mapValues{(_,slot)->
+        if(slot.row>=prefix) slot.copy(row=slot.row-prefix+rows)
+        else {
+            val r=slot.row/3
+            val n=minOf(prefix-r*3,3)
+            val direction=if(r%2==0)1 else -1
+            MapSlot(direction*(slot.row%3-(n-1)/2f),r)
+        }
+    }
+}
+
 @Composable
 internal fun SkillMap(
     items: List<Exercise>, progress: Map<String,UserProgress>, available: Set<String>,
     modifier: Modifier, open: (Exercise) -> Unit
 ) {
     val parents = remember(items) { items.associate { it.id to it.prerequisiteGroups().flatten().distinct() } }
-    val layout = remember(parents) { skillLayout(parents) }
+    val layout = remember(parents) { displayLayout(skillLayout(parents)) }
     val detours = remember(layout, parents) {
         val lanes = mutableMapOf<Pair<String,String>,Float>()
         for ((child, links) in parents) for (id in links) {
@@ -122,13 +138,13 @@ internal fun SkillMap(
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().background(Brush.radialGradient(listOf(Color(0xff230d37),Ink)))) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        val initialZoom=(w/(density*370f)).coerceIn(.73f,1.08f)
+        val initialZoom=(w/(density*420f)).coerceIn(.77f,1.08f)
         var zoom by remember(w,h) { mutableFloatStateOf(initialZoom) }
         var offset by remember(w,h) { mutableStateOf(Offset.Zero) }
         val span = layout.values.maxOfOrNull { kotlin.math.abs(it.column) } ?: 0f
         val last = layout.values.maxOfOrNull { it.row } ?: 0
         fun move(center: Offset, pan: Offset, factor: Float) {
-            val scale = (zoom * factor).coerceIn(.68f, 1.65f)
+            val scale = (zoom * factor).coerceIn(.45f, 1.65f)
             val point = center - Offset(w/2,0f)
             val next = point + pan - (point - offset) * (scale / zoom)
             val xLimit = ((span * 124 + 86) * density * scale - w/2).coerceAtLeast(0f)
@@ -143,15 +159,18 @@ internal fun SkillMap(
         }) {
             Canvas(Modifier.fillMaxSize()) {
                 for ((child, links) in parents) {
-                    val end = center(layout.getValue(child)) - Offset(0f,54*step)
+                    val target=layout.getValue(child)
                     for (id in links) {
                         val parent = layout[id] ?: continue
-                        val start = center(parent) + Offset(0f,68*step)
+                        val horizontal=parent.row==target.row
+                        val direction=if(target.column>parent.column)1 else -1
+                        val start=center(parent)+if(horizontal)Offset(direction*54*step,7*step) else Offset(0f,68*step)
+                        val end=center(target)+if(horizontal)Offset(-direction*54*step,7*step) else Offset(0f,-54*step)
                         val mid = (start.y+end.y)/2
                         val line = Path().apply {
                             moveTo(start.x,start.y)
                             val lane = detours[id to child]
-                            if (lane == null) {
+                            if (horizontal) lineTo(end.x,end.y) else if (lane == null) {
                                 cubicTo(start.x,mid,end.x,mid,end.x,end.y)
                             } else {
                                 val x = w/2 + offset.x + lane*step
@@ -162,10 +181,13 @@ internal fun SkillMap(
                                 cubicTo(x,bottom,end.x,bottom,end.x,end.y)
                             }
                         }
-                        val tone = if (mastered(id) || id in available) Color(0xffdb77ff) else violet.copy(alpha=.55f)
-                        drawPath(line,tone.copy(alpha=.16f),style=Stroke(7*step))
-                        drawPath(line,tone,style=Stroke(1.7f*step))
-                        drawCircle(tone,3*step,end)
+                        val tone = if (mastered(id) || id in available) Color(0xffe994ff) else Color(0xffb378ec)
+                        drawPath(line,tone.copy(alpha=.21f),style=Stroke(7*step))
+                        drawPath(line,tone,style=Stroke(2f*step))
+                        if(horizontal){
+                            val m=(start+end)/2f
+                            for(sign in listOf(1,-1))drawLine(tone,m+Offset(-direction*3*step,sign*4*step),m+Offset(direction*2*step,0f),2*step)
+                        }else drawCircle(tone,3*step,end)
                     }
                 }
             }
@@ -184,7 +206,7 @@ internal fun SkillMap(
                     unlocked -> "Available"
                     else -> "Locked"
                 }
-                val outline=if(done||unlocked)Color(0xffcd6bff) else Color(0xff77688f)
+                val outline=if(done||unlocked)Color(0xffcd6bff) else Color(0xff9063be)
                 Box(Modifier.offset {IntOffset((pos.x-54*step).toInt(),(pos.y-54*step).toInt())}
                     .requiredSize((108*zoom).dp,(122*zoom).dp)
                     .shadow(if(unlocked||done)12.dp else 2.dp,Medal,ambientColor=Violet,spotColor=Violet)
@@ -193,18 +215,18 @@ internal fun SkillMap(
                     .clickable{open(item)},contentAlignment=Alignment.Center) {
                     Column(horizontalAlignment=Alignment.CenterHorizontally){
                         SkillPicture(item.id,Modifier.size((43*zoom).dp),image)
-                        Text(item.name,modifier=Modifier.width((96*zoom).dp),color=Color.White,fontSize=(11.5f*zoom).sp,
+                        Text(item.name,modifier=Modifier.width((96*zoom).dp),color=Color.White,fontSize=(12f*zoom).sp,
                             lineHeight=(12*zoom).sp,textAlign=TextAlign.Center,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
                             Icon(when{done->Icons.Outlined.CheckCircle;unlocked->Icons.Outlined.RadioButtonUnchecked;else->Icons.Outlined.Lock},null,
                                 Modifier.size((10*zoom).dp),tint=tone)
-                            Text(status,color=tone,fontSize=(10*zoom).sp,lineHeight=(12*zoom).sp)
+                            Text(status,color=tone,fontSize=(10.5f*zoom).sp,lineHeight=(12*zoom).sp)
                         }
                     }
                 }
             }
         }
-        Column(Modifier.align(Alignment.TopEnd).padding(top=6.dp).background(Color(0xe01b1227),RoundedCornerShape(10.dp))
+        Row(Modifier.align(Alignment.BottomEnd).padding(bottom=4.dp).background(Color(0xe01b1227),RoundedCornerShape(10.dp))
             .border(1.dp,Edge,RoundedCornerShape(10.dp))) {
             IconButton({move(Offset(w/2,h/2),Offset.Zero,1.22f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Add,"Zoom in")}
             IconButton({move(Offset(w/2,h/2),Offset.Zero,.82f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Remove,"Zoom out")}

@@ -5,6 +5,7 @@ def shot(name):
     time.sleep(1.2)
     open('snapshots/'+name+'.png','wb').write(adb('exec-out','screencap','-p'))
 def tap(label,click=True):
+    print('Looking for',label,flush=True)
     for _ in range(3):
         try:
             adb('shell','uiautomator','dump','/sdcard/window.xml')
@@ -38,6 +39,8 @@ shot('01-home')
 tap('Skills')
 tap('1 / 33 mastered',False)
 shot('02-map')
+tap('Zoom out')
+tap('Reset view')
 for branch in ["Pull","Core","Legs","Push"]:
     tap(branch)
     if branch!="Push":shot("02-"+branch)
