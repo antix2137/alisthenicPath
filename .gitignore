@@ -15,3 +15,5 @@ google-services.json
 /firebase-debug.log
 /firestore-debug.log
 /.firebase/
+*.pfx
+*.p12

@@ -2,6 +2,14 @@
 
 The app still uses Room v6. Sign-in is opt-in. Builds without a matching Firebase Android configuration remain usable offline. The Profile panel explicitly reports local-only mode.
 
+## Stable test builds on GitHub Actions
+
+The script is specific to this repository. On Windows run `./scripts/Setup-TestSigning.ps1` from PowerShell. It creates a single test key at `~/.android/calisthenics-path-test.p12` and reuses it on subsequent runs. Keep a private backup. The standard Android debug password is public, so treat the entire file and its Base64 value as secrets. Never use this for production signing. Never replace an existing key with a different one.
+
+1. Save `CP_TEST_KEYSTORE_BASE64` in this repository's Actions secrets. The script offers GitHub CLI when authenticated or opens the GitHub form for manual entry. Disable clipboard history and sync before manual entry. Only the two public fingerprints may be shared. Use `-FingerprintsOnly` to print them locally without uploading.
+2. Register those fingerprints in the Firebase Android app for `calisthenicspath-ebe3b`. Download its updated Android `google-services.json`. Run `./scripts/Setup-TestSigning.ps1 -GoogleServices "$HOME/Downloads/google-services.json"` to validate and set `CP_GOOGLE_SERVICES_BASE64`. Never use an admin credential.
+3. Only reviewed main pushes and manual runs on main use these secrets. CI verifies the final APK certificate. With only a key the build is local-only. With neither secret and in pull requests the debug certificate is temporary. Do not install temporary builds over a profile with important data. A new persistent certificate cannot update an earlier APK signed with a different certificate. Keep the old app and use a separate test device until data can be transferred.
+
 ## Enable on a test build
 
 1. Select the Firebase project for this app. Register Android package `com.example.calisthenicsprogress` and add the SHA-1 and SHA-256 fingerprints of the certificate used for the APK (`gradle :app:signingReport`). Use the same keystore between builds. A fresh CI debug key will not match a registered local certificate.
