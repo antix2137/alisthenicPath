@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [ main ]
+    branches: [ main, preview/0.4-signed ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -26,9 +26,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      # Never expose signing material or project configuration to PR builds.
-      - name: Prepare trusted main build
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+          cache-read-only: true
+      # Only main and this exact reviewed preview branch receive secrets.
+      - name: Prepare trusted signed build
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/preview/0.4-signed') && github.event_name != 'pull_request'
         shell: bash
         env:
           CP_KEY: ${{ secrets.CP_TEST_KEYSTORE_BASE64 }}
@@ -36,6 +37,10 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          if [[ "$GITHUB_REF" == "refs/heads/preview/0.4-signed" && ( -z "$CP_KEY" || -z "$CP_FIREBASE" ) ]]; then
+            echo "::error::Signed cloud preview requires both repository secrets"
+            exit 1
+          fi
           if [[ -z "$CP_KEY" && -z "$CP_FIREBASE" ]]; then
             echo "::notice::Local-only APK with an ephemeral debug certificate"
             exit 0
@@ -48,6 +53,14 @@ jobs:
           printf '%s' "$CP_KEY" | base64 --decode > "$RUNNER_TEMP/cp-test-key"
           java scripts/PrepareDebugKey.java "$RUNNER_TEMP/cp-test-key" "$HOME/.android/debug.keystore"
           rm -f "$RUNNER_TEMP/cp-test-key"
+          if [[ "$GITHUB_REF" == "refs/heads/preview/0.4-signed" ]]; then
+            expected="22e9eb6ba74e940ef6288a069bfe225b5aa629eb702c5dc8c703385802bd3635"
+            actual=$(keytool -exportcert -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android | sha256sum | cut -d' ' -f1)
+            if [[ "$actual" != "$expected" ]]; then
+              echo "::error::Unexpected test signing certificate"
+              exit 1
+            fi
+          fi
           echo "CP_SIGNED_BUILD=true" >> "$GITHUB_ENV"
           keytool -list -v -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android | grep -E 'SHA1:|SHA256:'
           if [[ -n "$CP_FIREBASE" ]]; then
@@ -94,7 +107,7 @@ jobs:
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$signer" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -Fx "Signer #1 certificate SHA-256 digest: $expected"
       - name: Remove temporary signing and client files
-        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/preview/0.4-signed') && github.event_name != 'pull_request'
         run: rm -f "$RUNNER_TEMP/cp-test-key" "$HOME/.android/debug.keystore" app/google-services.json
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
