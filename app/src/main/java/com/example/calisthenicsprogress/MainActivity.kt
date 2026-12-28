@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -29,6 +31,11 @@ import androidx.compose.ui.unit.dp
 import com.example.calisthenicsprogress.data.AppDatabase
 import com.example.calisthenicsprogress.data.Exercise
 import com.example.calisthenicsprogress.data.ProgressDao
+import com.example.calisthenicsprogress.data.ProgressionRepository
+import com.example.calisthenicsprogress.data.AccountProgressEntity
+import com.example.calisthenicsprogress.data.XpEventEntity
+import com.example.calisthenicsprogress.data.ExerciseResultEntity
+import com.example.calisthenicsprogress.data.AchievementUnlockEntity
 import com.example.calisthenicsprogress.data.SkillCatalogueLoader
 import com.example.calisthenicsprogress.data.UserProgress
 import com.example.calisthenicsprogress.data.WorkoutSessionEntity
@@ -42,6 +49,8 @@ import com.example.calisthenicsprogress.workouts.prerequisiteDisplay
 import com.example.calisthenicsprogress.workouts.SkillProgress
 import com.example.calisthenicsprogress.workouts.WorkoutGenerator
 import com.example.calisthenicsprogress.workouts.WorkoutRequest
+import com.example.calisthenicsprogress.workouts.ProgressionRules
+import com.example.calisthenicsprogress.workouts.AchievementCatalog
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -64,6 +73,12 @@ class MainActivity : ComponentActivity() {
 private fun CalisthenicsApp(dao: ProgressDao) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val progressionRepository = remember(dao) { ProgressionRepository(AppDatabase.get(context), dao) }
+    val accountProgress by dao.observeAccountProgress().collectAsState(initial = null)
+    val xpEvents by dao.observeXpEvents().collectAsState(initial = emptyList())
+    val exerciseResults by dao.observeExerciseResults().collectAsState(initial = emptyList())
+    val achievementUnlocks by dao.observeAchievementUnlocks().collectAsState(initial = emptyList())
+    val workoutSessions by dao.observeWorkoutSessions().collectAsState(initial = emptyList())
     var selectedTab by remember { mutableStateOf("Home") }
     var selectedTree by remember { mutableStateOf("Push") }
     val exercises by dao.observeExercises().collectAsState(initial = emptyList())
@@ -71,6 +86,7 @@ private fun CalisthenicsApp(dao: ProgressDao) {
     val progressById = remember(progress) { progress.associateBy { it.exerciseId } }
 
     LaunchedEffect(Unit) {
+        progressionRepository.ensureAccount()
         if (dao.exerciseCount() < 125) {
             // Preserve any progress from the earlier 32-item prototype while moving to stable 0.2 IDs.
             val legacyIdMap = mapOf(
@@ -109,36 +125,16 @@ private fun CalisthenicsApp(dao: ProgressDao) {
             // Refresh catalogue metadata on app updates without touching user_progress.
             dao.insertExercises(SkillCatalogueLoader.load(context))
         }
+        progressionRepository.refreshAchievements()
     }
 
     fun markMastered(exercise: Exercise) {
-        scope.launch {
-            val old = dao.getProgress(exercise.id)
-            dao.saveProgress(
-                UserProgress(
-                    exerciseId = exercise.id,
-                    bestValue = maxOf(old?.bestValue ?: 0, exercise.targetValue),
-                    mastered = true,
-                    updatedAt = System.currentTimeMillis()
-                )
-            )
-        }
+        scope.launch { progressionRepository.confirmMastered(exercise) }
     }
 
     fun saveResult(exercise: Exercise, value: Int) {
         if (value <= 0) return
-        scope.launch {
-            val old = dao.getProgress(exercise.id)
-            val best = maxOf(old?.bestValue ?: 0, value)
-            dao.saveProgress(
-                UserProgress(
-                    exerciseId = exercise.id,
-                    bestValue = best,
-                    mastered = old?.mastered == true || best >= exercise.targetValue
-                )
-            )
-            if (best >= exercise.targetValue) markMastered(exercise)
-        }
+        scope.launch { progressionRepository.recordResult(exercise, value) }
     }
 
     Scaffold(
@@ -148,7 +144,7 @@ private fun CalisthenicsApp(dao: ProgressDao) {
                     Triple("Home", Icons.Filled.Home, "Home"),
                     Triple("Skills", Icons.Filled.FitnessCenter, "Skills"),
                     Triple("Workout", Icons.Filled.Timer, "Workout"),
-                    Triple("Progress", Icons.Filled.Insights, "Progress"),
+                    Triple("Stats", Icons.Filled.Insights, "Progress"),
                     Triple("AI Form", Icons.Filled.Videocam, "AI Form"),
                     Triple("Profile", Icons.Filled.AccountCircle, "Profile")
                 )
@@ -167,10 +163,10 @@ private fun CalisthenicsApp(dao: ProgressDao) {
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
             Text("CALISTHENICS PATH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(selectedTab, style = MaterialTheme.typography.headlineLarge)
+            Text(if (selectedTab == "Progress") "Stats" else selectedTab, style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(14.dp))
             when (selectedTab) {
-                "Home" -> HomeScreen(exercises, progressById, onOpenSkills = { selectedTab = "Skills" })
+                "Home" -> HomeScreen(exercises, progressById, accountProgress, onOpenSkills = { selectedTab = "Skills" })
                 "Skills" -> SkillsScreen(
                     exercises = exercises,
                     progressById = progressById,
@@ -179,11 +175,11 @@ private fun CalisthenicsApp(dao: ProgressDao) {
                     onMarkMastered = ::markMastered,
                     onSaveResult = ::saveResult
                 )
-                "Workout" -> WorkoutScreen(exercises, progressById, dao)
-                "Progress" -> ProgressScreen(exercises, progressById)
+                "Workout" -> WorkoutScreen(exercises, progressById, dao, progressionRepository)
+                "Progress" -> ProgressScreen(exercises, progressById, accountProgress, xpEvents, exerciseResults, workoutSessions)
                 "AI Form" -> AIFormScreen()
-                "Profile" -> ProfileScreen(exercises, progressById)
-                else -> HomeScreen(exercises, progressById, onOpenSkills = { selectedTab = "Skills" })
+                "Profile" -> ProfileScreen(exercises, progressById, accountProgress, achievementUnlocks, xpEvents)
+                else -> HomeScreen(exercises, progressById, accountProgress, onOpenSkills = { selectedTab = "Skills" })
             }
         }
     }
@@ -193,6 +189,7 @@ private fun CalisthenicsApp(dao: ProgressDao) {
 private fun HomeScreen(
     exercises: List<Exercise>,
     progress: Map<String, UserProgress>,
+    accountProgress: AccountProgressEntity?,
     onOpenSkills: () -> Unit
 ) {
     val mastered = progress.values.count { it.mastered }
@@ -211,6 +208,7 @@ private fun HomeScreen(
                 Text("$percent% complete", style = MaterialTheme.typography.labelMedium)
             }
         }
+        LevelProgressCard(accountProgress)
         Text("FOUR SKILL PATHS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         skillTrees.forEach { tree ->
             val treeItems = exercises.filter { it.tree == tree }
@@ -379,7 +377,8 @@ private fun ResultDialog(exercise: Exercise, onDismiss: () -> Unit, onSave: (Int
 private fun WorkoutScreen(
     exercises: List<Exercise>,
     progress: Map<String, UserProgress>,
-    dao: ProgressDao
+    dao: ProgressDao,
+    progressionRepository: ProgressionRepository
 ) {
     val scope = rememberCoroutineScope()
     val selectedTrees = remember { mutableStateListOf("Push", "Pull", "Core", "Legs") }
@@ -520,9 +519,11 @@ private fun WorkoutScreen(
                                 startedAtEpochMillis = startedAt,
                                 completedAtEpochMillis = System.currentTimeMillis(),
                                 plannedDurationMinutes = workout.plannedDurationMinutes,
-                                completedSkillIds = completedIds.joinToString(",")
+                                completedSkillIds = completedIds.joinToString(","),
+                                completedFully = allSetsDone
                             )
                         )
+                        if (allSetsDone) progressionRepository.awardWorkoutCompletion(workout.id)
                         generated = null
                         generationError = null
                         completedSets.clear()
@@ -536,53 +537,122 @@ private fun WorkoutScreen(
 }
 
 @Composable
-private fun ProgressScreen(exercises: List<Exercise>, progress: Map<String, UserProgress>) {
+private fun ProgressScreen(
+    exercises: List<Exercise>,
+    progress: Map<String, UserProgress>,
+    accountProgress: AccountProgressEntity?,
+    xpEvents: List<XpEventEntity>,
+    resultHistory: List<ExerciseResultEntity>,
+    workoutHistory: List<WorkoutSessionEntity>
+) {
+    val totalMastered = progress.values.count { it.mastered || it.masteryStage == "MASTERED" }
+    val totalXp = accountProgress?.totalXp ?: 0
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val totalMastered = progress.values.count { it.mastered }
-        Text("${totalMastered} skills mastered", style = MaterialTheme.typography.titleLarge)
+        LevelProgressCard(accountProgress)
+        Text("${totalMastered} of ${exercises.size} skills mastered", style = MaterialTheme.typography.titleLarge)
         skillTrees.forEach { tree ->
             val treeItems = exercises.filter { it.tree == tree }
-            val mastered = treeItems.count { progress[it.id]?.mastered == true }
+            val mastered = treeItems.count { progress[it.id]?.let { saved -> saved.mastered || saved.masteryStage == "MASTERED" } == true }
             val score = if (treeItems.isEmpty()) 0 else mastered * 100 / treeItems.size
-            val rank = rankFor(score)
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(tree, style = MaterialTheme.typography.titleMedium)
-                        Text("Rank $rank", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("Rank ${rankFor(score)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     }
                     LinearProgressIndicator(progress = { score / 100f }, modifier = Modifier.fillMaxWidth())
                     Text("$score / 100 • $mastered of ${treeItems.size} skills")
                 }
             }
         }
-        Text("Ranks in this prototype are calculated from the share of sample skills mastered. Official app thresholds have not been independently verified.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Your records stay on this device in offline mode.", style = MaterialTheme.typography.bodySmall)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("RESULT TREND", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                if (resultHistory.isEmpty()) {
+                    Text("Your saved results will appear here after you log a skill.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    val trend = resultHistory.take(8).asReversed().map { result ->
+                        if (result.targetValue <= 0) 0f else (result.resultValue.toFloat() / result.targetValue).coerceIn(0f, 1.25f)
+                    }
+                    MiniProgressChart(trend)
+                    Text("Recent results compared with each skill's target", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("TRAINING HISTORY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text("${workoutHistory.size} recent sessions • ${workoutHistory.count { it.completedFully }} completed")
+                workoutHistory.take(5).forEach { session ->
+                    Text("${session.title} • ${session.plannedDurationMinutes} min • ${if (session.completedFully) "Completed" else "Partial"}", style = MaterialTheme.typography.bodySmall)
+                }
+                if (workoutHistory.isEmpty()) Text("Completed and partial sessions will be listed here.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("RECENT XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                if (xpEvents.isEmpty()) {
+                    Text("No XP events yet. Log a skill result or complete a workout to start.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    xpEvents.take(6).forEach { event ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(event.reason, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text("+${event.amount} XP", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                Text("All-time XP: $totalXp", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        Text("Your records and progression are stored locally on this device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun ProfileScreen(exercises: List<Exercise>, progress: Map<String, UserProgress>) {
-    val mastered = progress.values.count { it.mastered }
+private fun ProfileScreen(
+    exercises: List<Exercise>,
+    progress: Map<String, UserProgress>,
+    accountProgress: AccountProgressEntity?,
+    achievementUnlocks: List<AchievementUnlockEntity>,
+    xpEvents: List<XpEventEntity>
+) {
+    val mastered = progress.values.count { it.mastered || it.masteryStage == "MASTERED" }
     val total = exercises.size
+    val unlockedIds = achievementUnlocks.map { it.achievementId }.toSet()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Your profile", style = MaterialTheme.typography.titleLarge)
-                Text("$mastered / $total skills mastered", style = MaterialTheme.typography.headlineSmall)
-                LinearProgressIndicator(
-                    progress = { if (total == 0) 0f else mastered.toFloat() / total },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Text(accountProgress?.displayName ?: "Athlete", style = MaterialTheme.typography.titleLarge)
+                Text("Level ${accountProgress?.level ?: 1}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                Text("${accountProgress?.totalXp ?: 0} total XP • $mastered / $total skills mastered")
+                LevelProgressCard(accountProgress)
+            }
+        }
+        Text("ACHIEVEMENTS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        AchievementCatalog.all.forEach { achievement ->
+            val unlocked = achievement.id in unlockedIds
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (unlocked) "🏆" else "◇", style = MaterialTheme.typography.headlineSmall)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(achievement.title, style = MaterialTheme.typography.titleMedium)
+                        Text(achievement.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(if (unlocked) "UNLOCKED" else "LOCKED", style = MaterialTheme.typography.labelSmall, color = if (unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("+${achievement.rewardXp} XP", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
             }
         }
         Text("SKILL PATHS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         skillTrees.forEach { tree ->
             val items = exercises.filter { it.tree == tree }
-            val done = items.count { progress[it.id]?.mastered == true }
+            val done = items.count { progress[it.id]?.let { saved -> saved.mastered || saved.masteryStage == "MASTERED" } == true }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -596,10 +666,55 @@ private fun ProfileScreen(exercises: List<Exercise>, progress: Map<String, UserP
                 }
             }
         }
-        Text("Your progress is stored locally on this device. Profile editing and account sync are not available yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (xpEvents.isNotEmpty()) {
+            Text("LATEST REWARDS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            xpEvents.take(5).forEach { event ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(event.reason, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text("+${event.amount} XP", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        Text("Your profile and progress are stored locally. Cloud sync is not enabled.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
+@Composable
+private fun LevelProgressCard(account: AccountProgressEntity?) {
+    val state = ProgressionRules.levelState(account?.totalXp ?: 0)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("LEVEL ${state.level}", style = MaterialTheme.typography.titleMedium)
+                Text("${state.totalXp} XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
+            Text("${state.xpIntoLevel} / ${state.xpToNextLevel} XP to level ${state.level + 1}", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun MiniProgressChart(values: List<Float>) {
+    val lineColor = MaterialTheme.colorScheme.primary
+    val pointColor = MaterialTheme.colorScheme.tertiary
+    Canvas(Modifier.fillMaxWidth().height(120.dp)) {
+        if (values.isEmpty()) return@Canvas
+        val pad = 12.dp.toPx()
+        val usableWidth = (size.width - pad * 2).coerceAtLeast(1f)
+        val usableHeight = (size.height - pad * 2).coerceAtLeast(1f)
+        val maxValue = 1.25f
+        val points = values.mapIndexed { index, value ->
+            val x = if (values.size == 1) size.width / 2f else pad + usableWidth * index / (values.size - 1)
+            val y = size.height - pad - (value.coerceIn(0f, maxValue) / maxValue) * usableHeight
+            Offset(x, y)
+        }
+        for (index in 0 until points.lastIndex) {
+            drawLine(lineColor, points[index], points[index + 1], strokeWidth = 3.dp.toPx())
+        }
+        points.forEach { drawCircle(pointColor, radius = 4.dp.toPx(), center = it) }
+    }
+}
 private fun rankFor(score: Int): String = when (score) {
     in 97..100 -> "X"
     in 85..96 -> "S"
