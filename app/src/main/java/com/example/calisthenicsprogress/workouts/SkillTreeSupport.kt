@@ -40,11 +40,17 @@ fun Exercise.toSkillDefinition(): SkillDefinition {
 fun UserProgress.toSkillProgress(): SkillProgress = SkillProgress(
     skillId = exerciseId,
     bestResult = bestValue,
-    mastery = when {
-        mastered -> Mastery.MASTERED
-        bestValue > 0 -> Mastery.PRACTICED
-        else -> Mastery.UNLEARNED
-    },
+    mastery = runCatching { Mastery.valueOf(masteryStage) }.getOrDefault(
+        when {
+            mastered -> Mastery.MASTERED
+            bestValue > 0 -> Mastery.PRACTICED
+            else -> Mastery.UNLEARNED
+        }
+    ),
+    awardedMilestones = runCatching {
+        val json = JSONArray(awardedMilestonesJson)
+        buildSet { for (index in 0 until json.length()) add(Mastery.valueOf(json.getString(index))) }
+    }.getOrDefault(emptySet()),
     unlocked = false
 )
 
