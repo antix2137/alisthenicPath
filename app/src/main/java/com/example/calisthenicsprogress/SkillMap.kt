@@ -95,6 +95,19 @@ internal fun SkillMap(
 ) {
     val parents = remember(items) { items.associate { it.id to it.prerequisiteGroups().flatten().distinct() } }
     val layout = remember(parents) { skillLayout(parents) }
+    val detours = remember(layout, parents) {
+        val lanes = mutableMapOf<Pair<String,String>,Float>()
+        for ((child, links) in parents) for (id in links) {
+            val a = layout[id] ?: continue
+            val b = layout.getValue(child)
+            if (b.row <= a.row + 1) continue
+            val side = if (a.column + b.column < 0f) -1 else 1
+            val edge = layout.values.filter { it.row > a.row && it.row < b.row }
+                .maxOfOrNull { kotlin.math.abs(it.column) } ?: 0f
+            lanes[id to child] = side * (edge * 124 + 64 + (lanes.size % 4) * 5)
+        }
+        lanes
+    }
     val image = sheet()
     val density = LocalDensity.current.density
     val violet = Color(0xFFBB91FF)
@@ -111,8 +124,8 @@ internal fun SkillMap(
             val scale = (zoom * factor).coerceIn(.68f, 1.65f)
             val point = center - Offset(w/2,0f)
             val next = point + pan - (point - offset) * (scale / zoom)
-            val xLimit = ((span * 124 + 66) * density * scale - w/2).coerceAtLeast(0f)
-            val yLimit = ((last * 168 + 172) * density * scale - h).coerceAtLeast(0f)
+            val xLimit = ((span * 124 + 86) * density * scale - w/2).coerceAtLeast(0f)
+            val yLimit = ((last * 168 + 150) * density * scale + 56*density - h).coerceAtLeast(0f)
             offset = Offset(next.x.coerceIn(-xLimit,xLimit), next.y.coerceIn(-yLimit,0f))
             zoom = scale
         }
@@ -130,7 +143,17 @@ internal fun SkillMap(
                         val mid = (start.y+end.y)/2
                         val line = Path().apply {
                             moveTo(start.x,start.y)
-                            cubicTo(start.x,mid,end.x,mid,end.x,end.y)
+                            val lane = detours[id to child]
+                            if (lane == null) {
+                                cubicTo(start.x,mid,end.x,mid,end.x,end.y)
+                            } else {
+                                val x = w/2 + offset.x + lane*step
+                                val top = start.y + 24*step
+                                val bottom = end.y - 20*step
+                                cubicTo(start.x,top,x,top,x,top+14*step)
+                                lineTo(x,bottom-14*step)
+                                cubicTo(x,bottom,end.x,bottom,end.x,end.y)
+                            }
                         }
                         val tone = if (mastered(id)) green else violet.copy(alpha=.52f)
                         drawPath(line,tone.copy(alpha=.1f),style=Stroke(7*step))
