@@ -1,6 +1,5 @@
 package com.example.calisthenicsprogress.form
 
-import android.content.Context
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -49,6 +48,7 @@ fun LivePoseCamera(
     DisposableEffect(lifecycleOwner, previewView) {
         val active = AtomicBoolean(true)
         val lastPublished = AtomicLong(0L)
+        val repCounter = PushUpRepCounter()
         val mainExecutor = ContextCompat.getMainExecutor(context)
         val detector = PoseDetection.getClient(
             PoseDetectorOptions.Builder()
@@ -82,10 +82,11 @@ fun LivePoseCamera(
                             detector.process(input)
                                 .addOnSuccessListener(mainExecutor) { pose ->
                                     val now = System.currentTimeMillis()
-                                    if (active.get() && now - lastPublished.get() >= 650L) {
+                                    if (active.get() && now - lastPublished.get() >= 250L) {
                                         lastPublished.set(now)
                                         val frame = PoseFrameMapper.fromPose(pose, width, height, timestamp)
-                                        currentOnAnalysis(PoseFormEvaluator.evaluatePushUp(frame))
+                                        val feedback = PoseFormEvaluator.evaluatePushUp(frame)
+                                        currentOnAnalysis(feedback.copy(repetitionCount = repCounter.update(frame)))
                                     }
                                 }
                                 .addOnFailureListener(mainExecutor) { error ->
