@@ -117,12 +117,15 @@ private fun CalisthenicsApp(dao: ProgressDao) {
                 val old = dao.getProgress(oldId)
                 if (old != null) {
                     val current = dao.getProgress(newId)
+                    val migratedBest = maxOf(old.bestValue, current?.bestValue ?: 0)
+                    val migratedMastered = old.mastered || current?.mastered == true
                     dao.saveProgress(
                         UserProgress(
                             exerciseId = newId,
-                            bestValue = maxOf(old.bestValue, current?.bestValue ?: 0),
-                            mastered = old.mastered || current?.mastered == true,
-                            updatedAt = maxOf(old.updatedAt, current?.updatedAt ?: 0L)
+                            bestValue = migratedBest,
+                            mastered = migratedMastered,
+                            updatedAt = maxOf(old.updatedAt, current?.updatedAt ?: 0L),
+                            masteryStage = if (migratedMastered) "MASTERED" else if (migratedBest > 0) "PRACTICED" else "UNLEARNED"
                         )
                     )
                 }
