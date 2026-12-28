@@ -1,6 +1,7 @@
 package com.example.calisthenicsprogress
 
 import android.os.Bundle
+import android.widget.Toast
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
@@ -144,7 +145,10 @@ private fun CalisthenicsApp(dao: ProgressDao) {
     }
 
     fun markMastered(exercise: Exercise) {
-        scope.launch { progressionRepository.confirmMastered(exercise) }
+        scope.launch {
+            progressionRepository.confirmMastered(exercise)
+            Toast.makeText(context, "${exercise.name}: mastery confirmed", Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun saveResult(exercise: Exercise, value: Int) {
@@ -455,6 +459,9 @@ private fun SkillsScreen(
         })
     }
     selectedDetail?.let { exercise ->
+        val saved = progressById[exercise.id]
+        val unlocked = exercise.id in unlockedIds
+        val isMastered = saved?.mastered == true || saved?.masteryStage == "MASTERED"
         AlertDialog(
             onDismissRequest = { selectedDetail = null },
             title = { Text(exercise.name) },
@@ -465,11 +472,33 @@ private fun SkillsScreen(
                     Text("Equipment: ${exercise.equipment}")
                     Text(exercise.description.ifBlank { exercise.trainingNote })
                     Text("Requires: ${exercise.prerequisiteDisplay(exercises)}")
+                    Text(
+                        if (isMastered) "Status: MASTERED"
+                        else "Best recorded: ${saved?.bestValue ?: 0} ${exercise.targetUnit}"
+                    )
                     if (exercise.requiresBothSides) Text("Train both sides evenly.")
                     if (exercise.requiresTechniqueReview) Text("Technique note: ${exercise.reviewLabel}")
                 }
             },
-            confirmButton = { TextButton(onClick = { selectedDetail = null }) { Text("Close") } }
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(
+                        onClick = {
+                            selectedExercise = exercise
+                            selectedDetail = null
+                        },
+                        enabled = unlocked
+                    ) { Text("Log result") }
+                    Button(
+                        onClick = {
+                            onMarkMastered(exercise)
+                            selectedDetail = null
+                        },
+                        enabled = unlocked || isMastered
+                    ) { Text(if (isMastered) "Reconfirm" else "I can do this") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { selectedDetail = null }) { Text("Close") } }
         )
     }
 }
