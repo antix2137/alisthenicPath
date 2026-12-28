@@ -54,6 +54,20 @@ fun UserProgress.toSkillProgress(): SkillProgress = SkillProgress(
     unlocked = false
 )
 
+fun Exercise.prerequisiteGroups(): List<List<String>> = runCatching {
+    val json = JSONArray(prerequisiteGroupsJson)
+    List(json.length()) { groupIndex ->
+        val group = json.getJSONArray(groupIndex)
+        List(group.length()) { index -> group.getString(index) }
+    }
+}.getOrElse {
+    val ids = runCatching {
+        val json = JSONArray(prerequisitesJson)
+        List(json.length()) { index -> json.getString(index) }
+    }.getOrDefault(listOfNotNull(prerequisiteId.takeIf { it.isNotBlank() }))
+    if (ids.isEmpty()) emptyList() else listOf(ids)
+}
+
 fun Exercise.prerequisiteDisplay(allExercises: List<Exercise>): String {
     val groups = runCatching {
         val json = JSONArray(prerequisiteGroupsJson)
