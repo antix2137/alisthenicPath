@@ -10,7 +10,7 @@ import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Samples up to five frames locally; the video itself is never uploaded or copied elsewhere. */
+/** Samples a bounded number of frames locally; the video itself is never uploaded or copied elsewhere. */
 object VideoPoseAnalyzer {
     suspend fun analyzePushUpVideo(context: Context, uri: Uri): FormAnalysis = withContext(Dispatchers.IO) {
         val retriever = MediaMetadataRetriever()
@@ -23,18 +23,21 @@ object VideoPoseAnalyzer {
             retriever.setDataSource(context, uri)
             val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+            val sampleCount = if (durationMs <= 0L) 1 else (durationMs / 400L).toInt().coerceIn(1, 160)
             val sampleTimes = if (durationMs <= 0L) listOf(0L) else
-                (0..4).map { durationMs * it / 4 }.distinct()
+                (0 until sampleCount).map { durationMs * it / sampleCount }.distinct()
+            val repCounter = PushUpRepCounter()
             val analyses = sampleTimes.mapNotNull { timeMs ->
                 val bitmap = retriever.getFrameAtTime(
                     timeMs * 1_000L,
-                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                    MediaMetadataRetriever.OPTION_CLOSEST
                 ) ?: return@mapNotNull null
                 try {
                     val image = InputImage.fromBitmap(bitmap, 0)
                     val pose = Tasks.await(detector.process(image))
                     val frame = PoseFrameMapper.fromPose(pose, bitmap.width, bitmap.height, timeMs)
-                    PoseFormEvaluator.evaluatePushUp(frame)
+                    val feedback = PoseFormEvaluator.evaluatePushUp(frame)
+                    feedback.copy(repetitionCount = repCounter.update(frame))
                 } finally {
                     bitmap.recycle()
                 }
@@ -51,7 +54,8 @@ object VideoPoseAnalyzer {
                 best.copy(
                     feedback = analyses.flatMap { it.feedback }.distinctBy { it.title }.take(4),
                     confidence = analyses.map { it.confidence }.average().toFloat(),
-                    disclaimer = "${best.disclaimer} Analysis used ${analyses.size} sampled video frames."
+                    disclaimer = "${best.disclaimer} Analysis used ${analyses.size} sampled video frames.",
+                    repetitionCount = repCounter.repetitions
                 )
             }
         } finally {
