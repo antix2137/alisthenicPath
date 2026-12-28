@@ -26,6 +26,16 @@ android {
         }
         manifestPlaceholders["appLabel"] = if (preview) "Calisthenics Preview" else "Calisthenics Path"
     }
+    System.getenv("CP_SIGNING_KEY_FILE")?.let { signingKey ->
+        signingConfigs.getByName("debug").apply {
+            storeFile = file(signingKey)
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+            storeType = "JKS"
+        }
+        buildTypes.getByName("debug").signingConfig = signingConfigs.getByName("debug")
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
