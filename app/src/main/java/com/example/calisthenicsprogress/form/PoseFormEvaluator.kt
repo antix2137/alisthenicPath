@@ -29,7 +29,8 @@ data class FormAnalysis(
     val feedback: List<FormFeedback>,
     val confidence: Float,
     val isUsable: Boolean,
-    val disclaimer: String = "Automated feedback is an estimate, not a medical or coaching assessment. Stop if you feel pain or dizziness."
+    val disclaimer: String = "Automated feedback is an estimate, not a medical or coaching assessment. Stop if you feel pain or dizziness.",
+    val repetitionCount: Int = 0
 )
 
 /**
