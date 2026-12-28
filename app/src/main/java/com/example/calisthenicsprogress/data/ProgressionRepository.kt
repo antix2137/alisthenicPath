@@ -138,29 +138,43 @@ class ProgressionRepository(
         val masteredByTree = exercises.groupBy { it.tree }.mapValues { (_, entries) ->
             entries.count { it.id in masteredIds }
         }
-        val account = dao.getAccountProgress() ?: AccountProgressEntity()
-        val eligible = AchievementCatalog.eligibleIds(
-            masteredByTree = masteredByTree,
-            masteredCount = masteredIds.size,
-            completedWorkouts = dao.completedWorkoutCount(),
-            totalXp = account.totalXp
-        )
-        val alreadyUnlocked = dao.getAchievementUnlocks()
-        AchievementCatalog.all.filter { it.id in eligible && it.id !in alreadyUnlocked }.forEach { achievement ->
-            val inserted = dao.insertAchievementUnlock(
-                AchievementUnlockEntity(
-                    achievementId = achievement.id,
-                    unlockedAtEpochMillis = System.currentTimeMillis(),
-                    rewardXp = achievement.rewardXp
-                )
+        val alreadyUnlocked = dao.getAchievementUnlocks().toMutableSet()
+        val completedWorkouts = dao.completedWorkoutCount()
+
+        // Rewards can themselves cross the XP threshold for another achievement.
+        // Re-evaluate until the catalogue reaches a fixed point.
+        while (true) {
+            val totalXp = dao.getAccountProgress()?.totalXp ?: 0
+            val eligible = AchievementCatalog.eligibleIds(
+                masteredByTree = masteredByTree,
+                masteredCount = masteredIds.size,
+                completedWorkouts = completedWorkouts,
+                totalXp = totalXp
             )
-            if (inserted != -1L) {
-                awardXpInternal(
-                    eventKey = "achievement:${achievement.id}",
-                    amount = achievement.rewardXp,
-                    reason = "Achievement unlocked: ${achievement.title}",
-                    relatedId = achievement.id
+            val pending = AchievementCatalog.all.filter {
+                it.id in eligible && it.id !in alreadyUnlocked
+            }
+            if (pending.isEmpty()) break
+
+            pending.forEach { achievement ->
+                val inserted = dao.insertAchievementUnlock(
+                    AchievementUnlockEntity(
+                        achievementId = achievement.id,
+                        unlockedAtEpochMillis = System.currentTimeMillis(),
+                        rewardXp = achievement.rewardXp
+                    )
                 )
+                if (inserted != -1L) {
+                    alreadyUnlocked += achievement.id
+                    awardXpInternal(
+                        eventKey = "achievement:${achievement.id}",
+                        amount = achievement.rewardXp,
+                        reason = "Achievement unlocked: ${achievement.title}",
+                        relatedId = achievement.id
+                    )
+                } else {
+                    alreadyUnlocked += achievement.id
+                }
             }
         }
     }
