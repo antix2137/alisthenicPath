@@ -1,6 +1,9 @@
 package com.example.calisthenicsprogress
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
 import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,6 +88,7 @@ class MainActivity : ComponentActivity() {
     private val session by viewModels<SessionState>()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(statusBarStyle=SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle=SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         val database = AppDatabase.get(applicationContext)
         setContent {
             MaterialTheme(colorScheme = palette) {
