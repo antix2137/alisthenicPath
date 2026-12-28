@@ -30,6 +30,7 @@ data class Exercise(
 )
 
 @Entity(tableName = "user_progress")
+@kotlinx.serialization.Serializable
 data class UserProgress(
     @PrimaryKey val exerciseId: String,
     val bestValue: Int = 0,

@@ -142,6 +142,12 @@ private fun CalisthenicsApp(dao: ProgressDao) {
             dao.insertExercises(SkillCatalogueLoader.load(context))
         }
         progressionRepository.refreshAchievements()
+        val cloud = com.example.calisthenicsprogress.data.CloudAccount.get(context)
+        cloud.schedule()
+        AppDatabase.get(context).invalidationTracker.createFlow(
+            "user_progress", "workout_sessions", "xp_events", "achievement_unlocks",
+            "exercise_result_history", emitInitialState = false
+        ).collect { cloud.queue() }
     }
 
     fun markMastered(exercise: Exercise) {
@@ -832,6 +838,7 @@ private fun ProfileScreen(
                 LevelProgressCard(accountProgress)
             }
         }
+        CloudPanel()
         Text("ACHIEVEMENTS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         AchievementCatalog.all.forEach { achievement ->
             val unlocked = achievement.id in unlockedIds
@@ -875,7 +882,6 @@ private fun ProfileScreen(
                 }
             }
         }
-        Text("Your profile and progress are stored locally. Cloud sync is not enabled.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
