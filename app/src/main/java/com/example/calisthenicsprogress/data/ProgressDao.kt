@@ -11,8 +11,14 @@ interface ProgressDao {
     @Query("SELECT * FROM exercises ORDER BY tree, orderIndex")
     fun observeExercises(): Flow<List<Exercise>>
 
+    @Query("SELECT * FROM exercises ORDER BY tree, orderIndex")
+    suspend fun getAllExercises(): List<Exercise>
+
     @Query("SELECT * FROM user_progress")
     fun observeProgress(): Flow<List<UserProgress>>
+
+    @Query("SELECT * FROM user_progress")
+    suspend fun getAllProgress(): List<UserProgress>
 
     @Query("SELECT COUNT(*) FROM exercises")
     suspend fun exerciseCount(): Int
@@ -32,7 +38,7 @@ interface ProgressDao {
     @Query("SELECT * FROM user_progress WHERE exerciseId = :id LIMIT 1")
     suspend fun getProgress(id: String): UserProgress?
 
-    @Query("SELECT * FROM workout_sessions ORDER BY completedAtEpochMillis DESC LIMIT 20")
+    @Query("SELECT * FROM workout_sessions ORDER BY completedAtEpochMillis DESC LIMIT 50")
     fun observeWorkoutSessions(): Flow<List<WorkoutSessionEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -40,4 +46,34 @@ interface ProgressDao {
 
     @Query("SELECT COUNT(*) FROM workout_sessions")
     fun observeWorkoutSessionCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM workout_sessions WHERE completedFully = 1")
+    suspend fun completedWorkoutCount(): Int
+
+    @Query("SELECT * FROM account_progress WHERE id = 'default' LIMIT 1")
+    fun observeAccountProgress(): Flow<AccountProgressEntity?>
+
+    @Query("SELECT * FROM account_progress WHERE id = 'default' LIMIT 1")
+    suspend fun getAccountProgress(): AccountProgressEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveAccountProgress(account: AccountProgressEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertXpEvent(event: XpEventEntity): Long
+
+    @Query("SELECT * FROM xp_events ORDER BY createdAtEpochMillis DESC LIMIT 100")
+    fun observeXpEvents(): Flow<List<XpEventEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveExerciseResult(result: ExerciseResultEntity)
+
+    @Query("SELECT * FROM exercise_result_history ORDER BY recordedAtEpochMillis DESC LIMIT 100")
+    fun observeExerciseResults(): Flow<List<ExerciseResultEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAchievementUnlock(unlock: AchievementUnlockEntity): Long
+
+    @Query("SELECT * FROM achievement_unlocks ORDER BY unlockedAtEpochMillis DESC")
+    fun observeAchievementUnlocks(): Flow<List<AchievementUnlockEntity>>
 }
