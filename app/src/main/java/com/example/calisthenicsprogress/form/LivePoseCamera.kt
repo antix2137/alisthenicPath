@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 @Composable
 fun LivePoseCamera(
+    useFrontCamera: Boolean,
     onAnalysis: (FormAnalysis) -> Unit,
     onFailure: (String) -> Unit
 ) {
@@ -42,10 +43,10 @@ fun LivePoseCamera(
 
     AndroidView(
         factory = { previewView },
-        modifier = Modifier.fillMaxWidth().height(300.dp)
+        modifier = Modifier.fillMaxWidth().height(220.dp)
     )
 
-    DisposableEffect(lifecycleOwner, previewView) {
+    DisposableEffect(lifecycleOwner, previewView, useFrontCamera) {
         val active = AtomicBoolean(true)
         val lastPublished = AtomicLong(0L)
         val repCounter = PushUpRepCounter()
@@ -101,7 +102,7 @@ fun LivePoseCamera(
                     cameraProvider.unbindAll()
                     cameraProvider.bindToLifecycle(
                         lifecycleOwner,
-                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        if (useFrontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA,
                         preview,
                         analysis
                     )
