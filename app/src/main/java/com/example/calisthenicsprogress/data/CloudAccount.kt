@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
 
+private class MissingSave : Exception()
 internal class WrongOwner : Exception()
 
 internal class CloudAccount private constructor(private val context: Context) {
@@ -60,7 +61,8 @@ internal class CloudAccount private constructor(private val context: Context) {
             auth.signOut()
             throw WrongOwner()
         }
-        check(prefs.edit().putString("owner", user.uid).putBoolean("enabled", true).commit())
+        check(prefs.edit().putString("owner", user.uid).putBoolean("enabled", true)
+            .putBoolean("firstSync", true).commit())
         connected.value = true
         schedule()
     }
@@ -89,8 +91,10 @@ internal class CloudAccount private constructor(private val context: Context) {
             val db = AppDatabase.get(context)
             val local = db.withTransaction { db.progressDao().snapshot() }
             val ref = document(uid)
+            val allowCreate = prefs.getBoolean("firstSync", false)
             val saved = store.runTransaction { tx ->
                 val doc = tx.get(ref)
+                if (!doc.exists() && !allowCreate) throw MissingSave()
                 val remote = if (doc.exists()) {
                     require(doc.getLong("schema") == 1L)
                     CloudSave.unpack(checkNotNull(doc.getBlob("payload")).toBytes())
@@ -103,6 +107,7 @@ internal class CloudAccount private constructor(private val context: Context) {
                 merged
             }.await()
             check(active() && owner == uid)
+            prefs.edit().putBoolean("firstSync", false).apply()
             db.restore(saved)
             lastSync.value = System.currentTimeMillis()
             prefs.edit().putLong("last", lastSync.value).apply()
@@ -112,6 +117,8 @@ internal class CloudAccount private constructor(private val context: Context) {
             throw e
         } catch (e: Exception) {
             when {
+                generateSequence<Throwable>(e) { it.cause }.any { it is MissingSave } ->
+                    status("Cloud save removed. Sign out and sign in again to start a new backup.")
                 generateSequence<Throwable>(e) { it.cause }.any { it is SaveTooLarge } ->
                     status("Cloud save too large. Local data retained.")
                 e is FirebaseFirestoreException && e.code in setOf(FirebaseFirestoreException.Code.UNAVAILABLE,
@@ -121,7 +128,7 @@ internal class CloudAccount private constructor(private val context: Context) {
                 }
                 else -> status("Sync failed. Check your account and Firebase settings. Local data retained.")
             }
-            ListenableWorker.Result.success()
+            ListenableWorker.Result.failure()
         }
     }
 
@@ -133,6 +140,7 @@ internal class CloudAccount private constructor(private val context: Context) {
         work.cancelUniqueWork("cloud-periodic")
         work.cancelUniqueWork("cloud-now")
         if (delete) {
+            status("Sync paused • retry deletion if interrupted")
             // Require online confirmation before removing the authentication account.
             store.runTransaction { tx -> tx.delete(document(user.uid)); true }.await()
             user.delete().await()
