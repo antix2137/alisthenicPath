@@ -1,0 +1,62 @@
+name: Check mobile screens
+on:
+  push:
+    branches: [ qa/alpha03-screens ]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start clean Android device
+        shell: bash
+        run: |
+          set -e
+          mkdir snapshots
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sudo setfacl -m u:"$USER":rw /dev/kvm
+          sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" >/dev/null
+          avdmanager create avd --name test --package "system-images;android-34;google_apis;x86_64" --device pixel_5 <<< no
+          emulator -avd test -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics > /tmp/avd.log 2>&1 &
+          sleep 6
+          for i in {1..100}; do
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then break; fi
+            sleep 2
+          done
+          adb shell getprop sys.boot_completed || { tail /tmp/avd.log; exit 1; }
+          adb shell wm size 1080x2160
+          adb shell wm density 440
+          adb shell input keyevent 82
+      - name: Wait for verified artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..50}; do
+            result=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/52395665314 --jq .conclusion)
+            if [[ "$result" == success ]]; then exit 0; fi
+            if [[ "$result" == failure ]]; then exit 1; fi
+            sleep 5
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: CalisthenicsPath-debug-apk
+          run-id: 52395665314
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Exercise all screens
+        run: |
+          adb install candidate/app-debug.apk
+          adb shell am start -W -n com.example.calisthenicsprogress/.MainActivity
+          python3 scripts/check_screens.py || { adb logcat -d -b crash | tail -75; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Screens
+          path: snapshots/*.png
+          retention-days: 3
