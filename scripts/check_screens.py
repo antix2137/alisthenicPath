@@ -16,6 +16,8 @@ def tap(label,click=True):
                     time.sleep(.45)
                     return
         except (ET.ParseError,sp.CalledProcessError):pass
+        if label in ('Save partial workout','Sign in with Google','Choose video','Build my workout','Complete set','Pause','Skip rest'):
+            adb('shell','input','swipe','540','1550','540','840','340')
         time.sleep(1)
     shot("failure")
     raise AssertionError('Could not find '+label)
