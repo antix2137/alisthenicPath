@@ -1,8 +1,12 @@
 package com.example.calisthenicsprogress
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -23,6 +27,7 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +41,10 @@ import com.example.calisthenicsprogress.data.AccountProgressEntity
 import com.example.calisthenicsprogress.data.XpEventEntity
 import com.example.calisthenicsprogress.data.ExerciseResultEntity
 import com.example.calisthenicsprogress.data.AchievementUnlockEntity
+import com.example.calisthenicsprogress.form.LivePoseCamera
+import com.example.calisthenicsprogress.form.FormAnalysis
+import com.example.calisthenicsprogress.form.FeedbackSeverity
+import com.example.calisthenicsprogress.form.VideoPoseAnalyzer
 import com.example.calisthenicsprogress.data.SkillCatalogueLoader
 import com.example.calisthenicsprogress.data.UserProgress
 import com.example.calisthenicsprogress.data.WorkoutSessionEntity
@@ -729,24 +738,110 @@ private fun rankFor(score: Int): String = when (score) {
 
 @Composable
 private fun AIFormScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var mode by remember { mutableStateOf("Live") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("AI Form Checker", style = MaterialTheme.typography.titleLarge)
-        Text("Choose how you want to review your movement.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = mode == "Live", onClick = { mode = "Live" }, label = { Text("Live") })
-            FilterChip(selected = mode == "Video", onClick = { mode = "Video" }, label = { Text("Recorded video") })
-        }
-        Card {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (mode == "Live") "Live camera analysis" else "Recorded video analysis", style = MaterialTheme.typography.titleMedium)
-                Text(if (mode == "Live") "The planned live mode will show a camera preview and provide movement cues while you exercise." else "The planned video mode will let you choose a clip and review movement cues after recording.")
-                Text("Camera and pose-model integration: next development step", color = MaterialTheme.colorScheme.primary)
+    var cameraGranted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    var analysis by remember { mutableStateOf<FormAnalysis?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var isAnalyzing by remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        cameraGranted = granted
+        if (!granted) message = "Camera permission was not granted. You can still analyze a saved video."
+    }
+    val videoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                isAnalyzing = true
+                analysis = null
+                message = null
+                val result = runCatching { VideoPoseAnalyzer.analyzePushUpVideo(context, uri) }
+                analysis = result.getOrNull()
+                message = result.exceptionOrNull()?.localizedMessage
+                    ?: if (analysis?.isUsable == true) "Video analysis finished on this device." else "The selected video did not contain enough usable pose information."
+                isAnalyzing = false
             }
         }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("AI Form Checker", style = MaterialTheme.typography.titleLarge)
+        Text("On-device pose estimation for general movement feedback.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = mode == "Live", onClick = { mode = "Live"; analysis = null; message = null }, label = { Text("Live camera") })
+            FilterChip(selected = mode == "Video", onClick = { mode = "Video"; analysis = null; message = null }, label = { Text("Recorded video") })
+        }
+
+        if (mode == "Live") {
+            if (cameraGranted) {
+                LivePoseCamera(
+                    onAnalysis = { analysis = it },
+                    onFailure = { message = it }
+                )
+            } else {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Camera permission required", style = MaterialTheme.typography.titleMedium)
+                        Text("The camera starts only after you grant permission. Video analysis does not require camera access.")
+                        Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
+                            Text("Allow camera")
+                        }
+                    }
+                }
+            }
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Analyze a saved video", style = MaterialTheme.typography.titleMedium)
+                    Text("Choose a video showing one person from the side. The app samples up to five frames and analyzes them locally.")
+                    Button(
+                        onClick = { videoPicker.launch("video/*") },
+                        enabled = !isAnalyzing,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (isAnalyzing) "Analyzing…" else "Choose video")
+                    }
+                }
+            }
+        }
+
+        analysis?.let { result ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(result.exercise, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (result.isUsable) "Pose detected • confidence ${(result.confidence * 100).toInt()}%"
+                        else "Not enough pose data • confidence ${(result.confidence * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (result.isUsable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    )
+                    result.feedback.forEach { item ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(item.title, style = MaterialTheme.typography.titleSmall)
+                            Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Text(result.disclaimer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        message?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+
+        Text("Currently supported movement", style = MaterialTheme.typography.titleMedium)
+        Text("Push-up, using a side view. The current analyzer checks a small set of visible alignment cues; it does not count repetitions or certify technique.", style = MaterialTheme.typography.bodySmall)
         Text("Privacy", style = MaterialTheme.typography.titleMedium)
-        Text("The design is on-device first: pose landmarks and feedback should be processed locally. A clip will not be uploaded by default.")
+        Text("Pose detection runs on-device. The selected video is read for analysis and is not uploaded or saved by this feature.")
         Text("Important", style = MaterialTheme.typography.titleMedium)
-        Text("Camera-based feedback is an estimate, not a medical assessment or a guarantee of safe technique. Use a clear view of the movement and stop if you feel pain or dizziness.")
+        Text("This is an experimental estimate, not medical advice or a guarantee of safe technique. Use a clear view, keep the phone stable, and stop if something hurts or feels wrong.")
     }
 }
