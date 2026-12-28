@@ -5,3 +5,15 @@
 local.properties
 *.iml
 .DS_Store
+
+google-services.json
+*.jks
+*.keystore
+*firebase-adminsdk*.json
+
+/cloud-tests/node_modules/
+/firebase-debug.log
+/firestore-debug.log
+/.firebase/
+*.pfx
+*.p12

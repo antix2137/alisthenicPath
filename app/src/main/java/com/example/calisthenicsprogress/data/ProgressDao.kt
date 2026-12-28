@@ -8,6 +8,19 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProgressDao {
+    // Sync must include older rows omitted from the paged UI.
+    @Query("SELECT * FROM workout_sessions")
+    suspend fun allSessions(): List<WorkoutSessionEntity>
+
+    @Query("SELECT * FROM exercise_result_history")
+    suspend fun allResults(): List<ExerciseResultEntity>
+
+    @Query("SELECT * FROM xp_events")
+    suspend fun allEvents(): List<XpEventEntity>
+
+    @Query("SELECT * FROM achievement_unlocks")
+    suspend fun allUnlocks(): List<AchievementUnlockEntity>
+
     @Query("SELECT * FROM exercises ORDER BY tree, orderIndex")
     fun observeExercises(): Flow<List<Exercise>>
 

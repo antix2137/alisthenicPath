@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /trainingSaves/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == "google.com";
+      }
+      allow get, delete: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['schema', 'payload', 'updated'])
+        && request.resource.data.schema == 1
+        && request.resource.data.payload is bytes
+        && request.resource.data.payload.size() <= 900000
+        && request.resource.data.updated == request.time;
+    }
+  }
+}

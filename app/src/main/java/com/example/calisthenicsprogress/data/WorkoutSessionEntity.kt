@@ -4,8 +4,9 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-/** A compact, local-only workout history record. No exercise progress is overwritten. */
+/** A compact, workout history record. No exercise progress is overwritten. */
 @Entity(tableName = "workout_sessions")
+@kotlinx.serialization.Serializable
 data class WorkoutSessionEntity(
     @PrimaryKey val id: String,
     val title: String,
