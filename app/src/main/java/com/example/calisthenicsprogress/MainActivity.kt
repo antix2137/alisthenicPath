@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Timer
@@ -147,7 +149,8 @@ private fun CalisthenicsApp(dao: ProgressDao) {
                     Triple("Skills", Icons.Filled.FitnessCenter, "Skills"),
                     Triple("Workout", Icons.Filled.Timer, "Workout"),
                     Triple("Progress", Icons.Filled.Insights, "Progress"),
-                    Triple("AI Form", Icons.Filled.Videocam, "AI Form")
+                    Triple("AI Form", Icons.Filled.Videocam, "AI Form"),
+                    Triple("Profile", Icons.Filled.AccountCircle, "Profile")
                 )
                 destinations.forEach { (label, icon, route) ->
                     NavigationBarItem(
@@ -178,7 +181,9 @@ private fun CalisthenicsApp(dao: ProgressDao) {
                 )
                 "Workout" -> WorkoutScreen(exercises, progressById, dao)
                 "Progress" -> ProgressScreen(exercises, progressById)
-                else -> AIFormScreen()
+                "AI Form" -> AIFormScreen()
+                "Profile" -> ProfileScreen(exercises, progressById)
+                else -> HomeScreen(exercises, progressById, onOpenSkills = { selectedTab = "Skills" })
             }
         }
     }
@@ -245,6 +250,7 @@ private fun SkillsScreen(
     onSaveResult: (Exercise, Int) -> Unit
 ) {
     var selectedExercise by remember { mutableStateOf<Exercise?>(null) }
+    var selectedDetail by remember { mutableStateOf<Exercise?>(null) }
     val definitions = remember(exercises) { exercises.map { it.toSkillDefinition() } }
     val progressModels = remember(progressById) { progressById.mapValues { it.value.toSkillProgress() } }
     val unlockedIds = remember(definitions, progressModels) { SkillUnlockEngine.unlockedSkills(definitions, progressModels).map { it.id }.toSet() }
@@ -281,7 +287,7 @@ private fun SkillsScreen(
                         }
                         Box(Modifier.padding(top = 4.dp).width(2.dp).height(92.dp).background(MaterialTheme.colorScheme.outlineVariant))
                     }
-                    Card(Modifier.weight(1f)) {
+                    Card(Modifier.weight(1f).clickable { selectedDetail = exercise }) {
                     Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -307,7 +313,7 @@ private fun SkillsScreen(
                             OutlinedButton(onClick = { selectedExercise = exercise }, enabled = unlocked, modifier = Modifier.weight(1f)) {
                                 Text("Log result")
                             }
-                            Button(onClick = { onMarkMastered(exercise) }, enabled = unlocked, modifier = Modifier.weight(1f)) {
+                            Button(onClick = { onMarkMastered(exercise) }, enabled = unlocked || saved?.mastered == true, modifier = Modifier.weight(1f)) {
                                 Text(if (saved?.mastered == true) "Reconfirm" else "I can do this")
                             }
                         }
@@ -322,6 +328,24 @@ private fun SkillsScreen(
             onSaveResult(exercise, value)
             selectedExercise = null
         })
+    }
+    selectedDetail?.let { exercise ->
+        AlertDialog(
+            onDismissRequest = { selectedDetail = null },
+            title = { Text(exercise.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${exercise.tree} • ${exercise.difficulty}")
+                    Text("Target: ${exercise.targetValue} ${exercise.targetUnit}")
+                    Text("Equipment: ${exercise.equipment}")
+                    Text(exercise.description.ifBlank { exercise.trainingNote })
+                    Text("Requires: ${exercise.prerequisiteDisplay(exercises)}")
+                    if (exercise.requiresBothSides) Text("Train both sides evenly.")
+                    if (exercise.requiresTechniqueReview) Text("Technique note: ${exercise.reviewLabel}")
+                }
+            },
+            confirmButton = { TextButton(onClick = { selectedDetail = null }) { Text("Close") } }
+        )
     }
 }
 
@@ -534,6 +558,45 @@ private fun ProgressScreen(exercises: List<Exercise>, progress: Map<String, User
         }
         Text("Ranks in this prototype are calculated from the share of sample skills mastered. Official app thresholds have not been independently verified.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Your records stay on this device in offline mode.", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ProfileScreen(exercises: List<Exercise>, progress: Map<String, UserProgress>) {
+    val mastered = progress.values.count { it.mastered }
+    val total = exercises.size
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Your profile", style = MaterialTheme.typography.titleLarge)
+                Text("$mastered / $total skills mastered", style = MaterialTheme.typography.headlineSmall)
+                LinearProgressIndicator(
+                    progress = { if (total == 0) 0f else mastered.toFloat() / total },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+        Text("SKILL PATHS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        skillTrees.forEach { tree ->
+            val items = exercises.filter { it.tree == tree }
+            val done = items.count { progress[it.id]?.mastered == true }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(tree, style = MaterialTheme.typography.titleMedium)
+                        Text("$done / ${items.size}")
+                    }
+                    LinearProgressIndicator(
+                        progress = { if (items.isEmpty()) 0f else done.toFloat() / items.size },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+        Text("Your progress is stored locally on this device. Profile editing and account sync are not available yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
