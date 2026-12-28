@@ -932,6 +932,7 @@ private fun AIFormScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var mode by remember { mutableStateOf("Live") }
+    var useFrontCamera by remember { mutableStateOf(true) }
     var cameraGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
@@ -952,7 +953,7 @@ private fun AIFormScreen() {
             scope.launch {
                 isAnalyzing = true
                 analysis = null
-                message = null
+                message = "Analyzing video on this device…"
                 val result = runCatching { VideoPoseAnalyzer.analyzePushUpVideo(context, uri) }
                 analysis = result.getOrNull()
                 message = result.exceptionOrNull()?.localizedMessage
@@ -968,17 +969,64 @@ private fun AIFormScreen() {
     ) {
         Text("AI Form Checker", style = MaterialTheme.typography.titleLarge)
         Text("On-device pose estimation for general movement feedback.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = mode == "Live", onClick = { mode = "Live"; analysis = null; message = null }, label = { Text("Live camera") })
-            FilterChip(selected = mode == "Video", onClick = { mode = "Video"; analysis = null; message = null }, label = { Text("Recorded video") })
+        Text("Choose one mode. The camera is only shown in Live mode.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                modifier = Modifier.weight(1f),
+                selected = mode == "Live",
+                onClick = { mode = "Live"; analysis = null; message = null },
+                label = { Text("Live camera") }
+            )
+            FilterChip(
+                modifier = Modifier.weight(1f),
+                selected = mode == "Video",
+                onClick = { mode = "Video"; analysis = null; message = null },
+                label = { Text("Recorded video") }
+            )
         }
 
         if (mode == "Live") {
             if (cameraGranted) {
-                LivePoseCamera(
-                    onAnalysis = { analysis = it },
-                    onFailure = { message = it }
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (useFrontCamera) "Front camera" else "Back camera",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            useFrontCamera = !useFrontCamera
+                            analysis = null
+                            message = null
+                        }
+                    ) {
+                        Text("Switch camera")
+                    }
+                }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LivePoseCamera(
+                            useFrontCamera = useFrontCamera,
+                            onAnalysis = {
+                                analysis = it
+                                message = if (it.isUsable) "Body detected • live analysis active" else "Move into view and keep your side profile visible."
+                            },
+                            onFailure = { message = it }
+                        )
+                        Text(
+                            "Keep the phone stable and your full side profile in frame. You can switch cameras above.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             } else {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -994,13 +1042,16 @@ private fun AIFormScreen() {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Analyze a saved video", style = MaterialTheme.typography.titleMedium)
-                    Text("Choose a video showing one person from the side. The app samples up to five frames and analyzes them locally.")
+                    Text("Choose a video showing one person from the side. The app samples up to 160 frames and analyzes them locally.")
                     Button(
                         onClick = { videoPicker.launch("video/*") },
                         enabled = !isAnalyzing,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(if (isAnalyzing) "Analyzing…" else "Choose video")
+                    }
+                    if (isAnalyzing) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -1009,7 +1060,7 @@ private fun AIFormScreen() {
         analysis?.let { result ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(result.exercise, style = MaterialTheme.typography.titleMedium)
+                    Text("Live feedback • ${result.exercise}", style = MaterialTheme.typography.titleMedium)
                     Text(
                         if (result.isUsable) "Pose detected • confidence ${(result.confidence * 100).toInt()}%"
                         else "Not enough pose data • confidence ${(result.confidence * 100).toInt()}%",
@@ -1031,10 +1082,14 @@ private fun AIFormScreen() {
                 }
             }
         }
-        message?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+        message?.let {
+            Card(Modifier.fillMaxWidth()) {
+                Text(it, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+        }
 
         Text("Currently supported movement", style = MaterialTheme.typography.titleMedium)
-        Text("Push-up, using a side view. The current analyzer checks a small set of visible alignment cues; it does not count repetitions or certify technique.", style = MaterialTheme.typography.bodySmall)
+        Text("Push-up, using a side view. The current analyzer checks a small set of visible alignment cues; live mode also estimates repetitions. It is not a universal exercise coach.", style = MaterialTheme.typography.bodySmall)
         Text("Privacy", style = MaterialTheme.typography.titleMedium)
         Text("Pose detection runs on-device. The selected video is read for analysis and is not uploaded or saved by this feature.")
         Text("Important", style = MaterialTheme.typography.titleMedium)
