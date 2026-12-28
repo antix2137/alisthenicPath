@@ -20,9 +20,25 @@ class PushUpRepCounter(
     private var lastCountedAtMs: Long = Long.MIN_VALUE
 
     fun update(frame: PoseFrame): Int {
-        val shoulder = frame.points[Joint.LEFT_SHOULDER] ?: return repetitions
-        val elbow = frame.points[Joint.LEFT_ELBOW] ?: return repetitions
-        val wrist = frame.points[Joint.LEFT_WRIST] ?: return repetitions
+        val visibleSides = listOf(
+            Triple(
+                frame.points[Joint.LEFT_SHOULDER],
+                frame.points[Joint.LEFT_ELBOW],
+                frame.points[Joint.LEFT_WRIST]
+            ),
+            Triple(
+                frame.points[Joint.RIGHT_SHOULDER],
+                frame.points[Joint.RIGHT_ELBOW],
+                frame.points[Joint.RIGHT_WRIST]
+            )
+        ).mapNotNull { (shoulder, elbow, wrist) ->
+            if (shoulder == null || elbow == null || wrist == null) null
+            else Triple(shoulder, elbow, wrist)
+        }
+        val visible = visibleSides.maxByOrNull { (shoulder, elbow, wrist) ->
+            minOf(shoulder.confidence, elbow.confidence, wrist.confidence)
+        } ?: return repetitions
+        val (shoulder, elbow, wrist) = visible
         if (minOf(shoulder.confidence, elbow.confidence, wrist.confidence) < 0.6f) return repetitions
 
         val angle = jointAngle(shoulder, elbow, wrist) ?: return repetitions
