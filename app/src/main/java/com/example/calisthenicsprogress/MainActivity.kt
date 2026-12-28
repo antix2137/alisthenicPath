@@ -672,8 +672,36 @@ private fun ProgressScreen(
 ) {
     val totalMastered = progress.values.count { it.mastered || it.masteryStage == "MASTERED" }
     val totalXp = accountProgress?.totalXp ?: 0
+    var selectedPeriod by remember { mutableStateOf("Week") }
+    val now = System.currentTimeMillis()
+    val cutoff = when (selectedPeriod) {
+        "Week" -> now - 7L * 24 * 60 * 60 * 1000
+        "Month" -> now - 30L * 24 * 60 * 60 * 1000
+        "Year" -> now - 365L * 24 * 60 * 60 * 1000
+        else -> 0L
+    }
+    val periodResults = resultHistory.filter { it.recordedAtEpochMillis >= cutoff }
+    val periodWorkouts = workoutHistory.filter { it.completedAtEpochMillis >= cutoff }
+    val periodXp = xpEvents.filter { it.createdAtEpochMillis >= cutoff }.sumOf { it.amount }
+    val personalRecords = resultHistory.filter { it.wasPersonalRecord }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LevelProgressCard(accountProgress)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Week", "Month", "Year", "All").forEach { period ->
+                FilterChip(
+                    selected = selectedPeriod == period,
+                    onClick = { selectedPeriod = period },
+                    label = { Text(period) }
+                )
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("${selectedPeriod.uppercase()} OVERVIEW", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text("${periodWorkouts.size} sessions • ${periodResults.size} skill results", style = MaterialTheme.typography.titleMedium)
+                Text("+${periodXp} XP earned in this period", style = MaterialTheme.typography.bodySmall)
+            }
+        }
         Text("${totalMastered} of ${exercises.size} skills mastered", style = MaterialTheme.typography.titleLarge)
         skillTrees.forEach { tree ->
             val treeItems = exercises.filter { it.tree == tree }
@@ -693,25 +721,41 @@ private fun ProgressScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("RESULT TREND", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                if (resultHistory.isEmpty()) {
-                    Text("Your saved results will appear here after you log a skill.", style = MaterialTheme.typography.bodySmall)
+                if (periodResults.isEmpty()) {
+                    Text("No skill results in this period yet.", style = MaterialTheme.typography.bodySmall)
                 } else {
-                    val trend = resultHistory.take(8).asReversed().map { result ->
+                    val trend = periodResults.take(12).asReversed().map { result ->
                         if (result.targetValue <= 0) 0f else (result.resultValue.toFloat() / result.targetValue).coerceIn(0f, 1.25f)
                     }
                     MiniProgressChart(trend)
-                    Text("Recent results compared with each skill's target", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Results compared with each skill's target", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("TRAINING HISTORY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text("${workoutHistory.size} recent sessions • ${workoutHistory.count { it.completedFully }} completed")
-                workoutHistory.take(5).forEach { session ->
+                Text("${periodWorkouts.size} sessions in this period • ${periodWorkouts.count { it.completedFully }} completed")
+                periodWorkouts.take(5).forEach { session ->
                     Text("${session.title} • ${session.plannedDurationMinutes} min • ${if (session.completedFully) "Completed" else "Partial"}", style = MaterialTheme.typography.bodySmall)
                 }
-                if (workoutHistory.isEmpty()) Text("Completed and partial sessions will be listed here.", style = MaterialTheme.typography.bodySmall)
+                if (periodWorkouts.isEmpty()) Text("Completed and partial sessions will be listed here.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("PERSONAL RECORDS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text("${personalRecords.size} recorded personal bests", style = MaterialTheme.typography.titleMedium)
+                personalRecords.take(6).forEach { record ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(record.exerciseName, style = MaterialTheme.typography.bodyMedium)
+                            Text("${record.tree} • Target ${record.targetValue}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("${record.resultValue}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                if (personalRecords.isEmpty()) Text("Your first personal bests will appear here.", style = MaterialTheme.typography.bodySmall)
             }
         }
         Card(Modifier.fillMaxWidth()) {
