@@ -1,6 +1,7 @@
 package com.example.calisthenicsprogress
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -120,6 +121,7 @@ private fun CalisthenicsApp(dao: ProgressDao) {
                     updatedAt = System.currentTimeMillis()
                 )
             )
+            Toast.makeText(context, "${exercise.name}: mastery confirmed", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -147,7 +149,8 @@ private fun CalisthenicsApp(dao: ProgressDao) {
                     Triple("Skills", Icons.Filled.FitnessCenter, "Skills"),
                     Triple("Workout", Icons.Filled.Timer, "Workout"),
                     Triple("Progress", Icons.Filled.Insights, "Progress"),
-                    Triple("AI Form", Icons.Filled.Videocam, "AI Form")
+                    Triple("AI Form", Icons.Filled.Videocam, "AI Form"),
+                    Triple("Profile", Icons.Filled.AccountCircle, "Profile")
                 )
                 destinations.forEach { (label, icon, route) ->
                     NavigationBarItem(
@@ -178,6 +181,7 @@ private fun CalisthenicsApp(dao: ProgressDao) {
                 )
                 "Workout" -> WorkoutScreen(exercises, progressById, dao)
                 "Progress" -> ProgressScreen(exercises, progressById)
+                "Profile" -> ProfileScreen(exercises, progressById)
                 else -> AIFormScreen()
             }
         }
@@ -245,6 +249,7 @@ private fun SkillsScreen(
     onSaveResult: (Exercise, Int) -> Unit
 ) {
     var selectedExercise by remember { mutableStateOf<Exercise?>(null) }
+    var selectedDetailExercise by remember { mutableStateOf<Exercise?>(null) }
     val definitions = remember(exercises) { exercises.map { it.toSkillDefinition() } }
     val progressModels = remember(progressById) { progressById.mapValues { it.value.toSkillProgress() } }
     val unlockedIds = remember(definitions, progressModels) { SkillUnlockEngine.unlockedSkills(definitions, progressModels).map { it.id }.toSet() }
@@ -281,7 +286,7 @@ private fun SkillsScreen(
                         }
                         Box(Modifier.padding(top = 4.dp).width(2.dp).height(92.dp).background(MaterialTheme.colorScheme.outlineVariant))
                     }
-                    Card(Modifier.weight(1f)) {
+                    Card(onClick = { selectedDetailExercise = exercise }, modifier = Modifier.weight(1f)) {
                     Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -323,6 +328,56 @@ private fun SkillsScreen(
             selectedExercise = null
         })
     }
+    selectedDetailExercise?.let { exercise ->
+        SkillDetailDialog(
+            exercise = exercise,
+            progress = progressById[exercise.id],
+            prerequisiteText = exercise.prerequisiteDisplay(exercises),
+            onDismiss = { selectedDetailExercise = null },
+            onLogResult = {
+                selectedDetailExercise = null
+                selectedExercise = exercise
+            },
+            onConfirmMastery = {
+                onMarkMastered(exercise)
+                selectedDetailExercise = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun SkillDetailDialog(
+    exercise: Exercise,
+    progress: UserProgress?,
+    prerequisiteText: String,
+    onDismiss: () -> Unit,
+    onLogResult: () -> Unit,
+    onConfirmMastery: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(exercise.name) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${exercise.tree} • ${exercise.difficulty}")
+                Text(exercise.description.ifBlank { exercise.trainingNote })
+                Text("Target: ${exercise.targetValue} ${exercise.targetUnit}")
+                Text("Equipment: ${exercise.equipment}")
+                Text("Requires: $prerequisiteText")
+                if (exercise.requiresBothSides) Text("Both sides required")
+                if (exercise.requiresTechniqueReview) Text("Technique review: ${exercise.reviewLabel}")
+                Text(if (progress?.mastered == true) "Status: MASTERED" else "Status: ${progress?.bestValue ?: 0} ${exercise.targetUnit} recorded")
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(onClick = onLogResult) { Text("Log result") }
+                Button(onClick = onConfirmMastery) { Text(if (progress?.mastered == true) "Reconfirm" else "I can do this") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
 }
 
 @Composable
@@ -548,6 +603,55 @@ private fun rankFor(score: Int): String = when (score) {
     else -> "F"
 }
 
+
+@Composable
+private fun ProfileScreen(exercises: List<Exercise>, progress: Map<String, UserProgress>) {
+    val mastered = progress.values.count { it.mastered }
+    val completion = if (exercises.isEmpty()) 0 else mastered * 100 / exercises.size
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Your profile", style = MaterialTheme.typography.titleLarge)
+                Text("Calisthenics Path • Offline profile", style = MaterialTheme.typography.bodyMedium)
+                Text("$mastered / ${exercises.size} skills mastered", style = MaterialTheme.typography.headlineSmall)
+                LinearProgressIndicator(progress = { completion / 100f }, modifier = Modifier.fillMaxWidth())
+                Text("$completion% overall completion", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text("PATH OVERVIEW", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        skillTrees.forEach { tree ->
+            val items = exercises.filter { it.tree == tree }
+            val done = items.count { progress[it.id]?.mastered == true }
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(tree, style = MaterialTheme.typography.titleMedium)
+                    Text("$done / ${items.size}")
+                }
+            }
+        }
+        Text("ACHIEVEMENTS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(if (mastered > 0) "First steps" else "Your journey starts here", style = MaterialTheme.typography.titleMedium)
+                Text(if (mastered > 0) "You have recorded your first mastered skill." else "Master your first skill to unlock your first achievement.")
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("Data & privacy", style = MaterialTheme.typography.titleMedium)
+                Text("Your current progress is stored locally on this device. Cloud sync is not available in this build.")
+            }
+        }
+        Text("More profile settings and achievements will be added in a future update.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
 
 @Composable
 private fun AIFormScreen() {
