@@ -57,6 +57,7 @@ import com.example.calisthenicsprogress.workouts.SkillUnlockEngine
 import com.example.calisthenicsprogress.workouts.toSkillDefinition
 import com.example.calisthenicsprogress.workouts.toSkillProgress
 import com.example.calisthenicsprogress.workouts.prerequisiteDisplay
+import com.example.calisthenicsprogress.workouts.prerequisiteGroups
 import com.example.calisthenicsprogress.workouts.SkillProgress
 import com.example.calisthenicsprogress.workouts.WorkoutGenerator
 import com.example.calisthenicsprogress.workouts.WorkoutRequest
