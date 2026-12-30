@@ -12,7 +12,7 @@ enum class Joint {
     LEFT_WRIST, RIGHT_WRIST,
     LEFT_HIP, RIGHT_HIP,
     LEFT_KNEE, RIGHT_KNEE,
-    LEFT_ANKLE, RIGHT_ANKLE
+    LEFT_ANKLE, RIGHT_ANKLE, LEFT_HEEL, RIGHT_HEEL, LEFT_TOE, RIGHT_TOE
 }
 
 data class PoseFrame(val points: Map<Joint, PosePoint>, val timestampMs: Long)
@@ -30,7 +30,9 @@ data class FormAnalysis(
     val confidence: Float,
     val isUsable: Boolean,
     val disclaimer: String = "Automated feedback is an estimate, not a medical or coaching assessment. Stop if you feel pain or dizziness.",
-    val repetitionCount: Int = 0
+    val repetitionCount: Int = 0,
+    val holdMs: Long = 0,
+    val phase: String = ""
 )
 
 /**
@@ -119,3 +121,4 @@ object PoseFormEvaluator {
         return Math.toDegrees(acos(cosine).toDouble()).toFloat()
     }
 }
+

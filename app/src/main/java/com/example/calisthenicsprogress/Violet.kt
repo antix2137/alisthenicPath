@@ -92,8 +92,9 @@ internal fun Choices(options:List<String>, active:(String)->Boolean, choose:(Str
 
 @Composable
 internal fun Meter(fraction:Float, height:Int=8) {
+    val animated by androidx.compose.animation.core.animateFloatAsState(fraction,label="Progress")
     Box(Modifier.fillMaxWidth().height(height.dp).clip(CircleShape).background(Color(0xff362c47))) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f,1f)).clip(CircleShape)
+        Box(Modifier.fillMaxHeight().fillMaxWidth(animated.coerceIn(0f,1f)).clip(CircleShape)
             .background(Brush.horizontalGradient(listOf(Color(0xff7921ec),Color(0xffca4aff),Color(0xffefaaff)))))
     }
 }
@@ -162,7 +163,7 @@ internal fun Top(route:String,go:(String)->Unit) {
         if(route=="AI Form") IconButton({info=true}) {Icon(Icons.Outlined.Info,"Analysis and privacy")}
     }
     if(info) AlertDialog(onDismissRequest={info=false},title={Text("AI Form")},
-        text={Text("Push-ups only. Use a side view with your whole body in frame. Video stays on this device. Pose tracking can miss movement in low light or when joints are hidden. Feedback is an estimate. Stop if anything hurts.")},
+        text={Text("Choose a skill and follow its camera view. Counts estimate motion, not mastery. The camera cannot confirm equipment contact or muscle activation. Video stays on this device. Pose tracking can miss movement in low light or when joints are hidden. Feedback is an estimate. Stop if anything hurts.")},
         confirmButton={TextButton({info=false}){Text("Close")}})
 }
 
@@ -171,7 +172,7 @@ internal fun LevelHero(account:AccountProgressEntity?,profile:Boolean=false) {
     val state=ProgressionRules.levelState(account?.totalXp?:0)
     val left=state.xpToNextLevel-state.xpIntoLevel
     Pane(pad=0) {
-        Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xff3a1263),Color(0xff190c2d),Ink)))
+        Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xff571a85),Color(0xff210f36),Ink)))
             .padding(end=12.dp),verticalAlignment=Alignment.CenterVertically) {
             if(profile) Box(Modifier.padding(12.dp).size(62.dp).clip(CircleShape).background(Neon).border(2.dp,Lilac,CircleShape)) {
                 Image(painterResource(R.drawable.hero),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
@@ -271,7 +272,7 @@ internal fun Paths(exercises:List<Exercise>,progress:Map<String,UserProgress>,op
             val items=exercises.filter{it.tree==tree}
             val done=items.count{isDone(progress[it.id])}
             Pane(Modifier.weight(1f).clickable{open(tree)},pad=7){
-                SkillPicture(listOf("push_004","pull_007","core_004","legs_001")[i],Modifier.size(56.dp).align(Alignment.CenterHorizontally),sheet)
+                SkillPicture(listOf("push_004","pull_007","core_004","legs_001")[i],Modifier.size(62.dp).align(Alignment.CenterHorizontally),sheet)
                 Label(tree,Modifier.fillMaxWidth(),14,heavy=true,center=true)
                 Label("$done / ${items.size}",Modifier.fillMaxWidth(),12,Mist,center=true)
                 Meter(ratio(done,items.size),6)

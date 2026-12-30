@@ -12,6 +12,7 @@ object PoseFrameMapper {
 
         fun put(joint: Joint, landmarkType: Int) {
             val landmark = pose.getPoseLandmark(landmarkType) ?: return
+            if (landmark.position.x !in 0f..width || landmark.position.y !in 0f..height) return
             points[joint] = PosePoint(
                 x = (landmark.position.x / width).coerceIn(0f, 1f),
                 y = (landmark.position.y / height).coerceIn(0f, 1f),
@@ -32,6 +33,11 @@ object PoseFrameMapper {
         put(Joint.LEFT_ANKLE, PoseLandmark.LEFT_ANKLE)
         put(Joint.RIGHT_ANKLE, PoseLandmark.RIGHT_ANKLE)
 
+        put(Joint.LEFT_HEEL, PoseLandmark.LEFT_HEEL)
+        put(Joint.RIGHT_HEEL, PoseLandmark.RIGHT_HEEL)
+        put(Joint.LEFT_TOE, PoseLandmark.LEFT_FOOT_INDEX)
+        put(Joint.RIGHT_TOE, PoseLandmark.RIGHT_FOOT_INDEX)
         return PoseFrame(points = points, timestampMs = timestampMs)
     }
 }
+
