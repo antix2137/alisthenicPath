@@ -10,7 +10,7 @@ class SkillMapTest {
             (1..count).map { checkNotNull(pictureOrigin(prefix + "_" + it.toString().padStart(3,'0'))) }
         }
         assertEquals(125, offsets.toSet().size)
-        assertTrue(offsets.all { it.x in 0..547 && it.y in 0..1966 })
+        assertTrue(offsets.all { it.x in 0..1728 && it.y in 0..2304 })
         assertNull(pictureOrigin("legs_030"))
         assertNull(pictureOrigin("push_000"))
     }

@@ -34,37 +34,46 @@ import com.example.calisthenicsprogress.workouts.prerequisiteGroups
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Each group starts on a new row of the supplied 629 x 2048 sheet.
-// Coordinates are tied to the stable catalogue IDs, never the filtered list index.
+// Ten columns of 192 px sprites, indexed by permanent catalogue ID.
 internal fun pictureOrigin(id: String): IntOffset? {
-    val index = (id.substringAfterLast('_').toIntOrNull() ?: return null) - 1
-    val (count, top) = when (id.substringBefore('_')) {
-        "push" -> 33 to listOf(31,130,228,333,431)
-        "pull" -> 33 to listOf(544,642,740,838,936)
-        "core" -> 30 to listOf(1049,1147,1245,1344,1441)
-        "legs" -> 29 to listOf(1554,1652,1750,1848,1946)
+    val index=(id.substringAfterLast('_').toIntOrNull() ?: return null)-1
+    val (base,count)=when(id.substringBefore('_')){
+        "push" -> 0 to 33
+        "pull" -> 33 to 33
+        "core" -> 66 to 30
+        "legs" -> 96 to 29
         else -> return null
     }
-    if (index !in 0 until count) return null
-    return IntOffset(listOf(10,98,186,274,362,450,538)[index % 7], top[index / 7])
+    if(index !in 0 until count)return null
+    val i=base+index
+    return IntOffset(i%10*192,i/10*192)
+}
+
+private object Artwork {
+    @Volatile private var image:ImageBitmap?=null
+    @Synchronized fun get(assets:android.content.res.AssetManager):ImageBitmap {
+        return image ?: assets.open("skill_icons.webp").use {
+            BitmapFactory.decodeStream(it).asImageBitmap().also { bitmap -> image=bitmap }
+        }
+    }
 }
 
 @Composable
 internal fun sheet(): ImageBitmap? {
-    val assets = LocalContext.current.assets
-    return produceState<ImageBitmap?>(null, assets) {
-        value = withContext(Dispatchers.IO) {
-            assets.open("skill_icons.webp").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
-        }
+    val assets=LocalContext.current.assets
+    return produceState<ImageBitmap?>(null,assets){
+        value=withContext(Dispatchers.IO){Artwork.get(assets)}
     }.value
 }
 
 @Composable
-internal fun SkillPicture(id: String, modifier: Modifier, image: ImageBitmap? = sheet()) {
-    val origin = pictureOrigin(id) ?: return
-    Canvas(modifier) {
-        if (image != null) drawImage(image, srcOffset = IntOffset(origin.x+5,origin.y+5), srcSize = IntSize(72,72),
-            dstSize = IntSize(size.width.toInt(),size.height.toInt()), filterQuality = FilterQuality.Medium)
+internal fun SkillPicture(id:String,modifier:Modifier,image:ImageBitmap?=sheet()){
+    val origin=pictureOrigin(id)?:return
+    Canvas(modifier){
+        val d=size.minDimension.toInt()
+        if(image!=null)drawImage(image,srcOffset=origin,srcSize=IntSize(192,192),
+            dstOffset=IntOffset((size.width.toInt()-d)/2,(size.height.toInt()-d)/2),
+            dstSize=IntSize(d,d),filterQuality=FilterQuality.Medium)
     }
 }
 
@@ -132,13 +141,13 @@ internal fun SkillMap(
     }
     val image = sheet()
     val density = LocalDensity.current.density
-    val violet = Color(0xFFBB91FF)
+    val violet = Color(0xFFCF98FF)
     val green = Color(0xFF69E6BA)
     fun mastered(id: String) = progress[id]?.let { it.mastered || it.masteryStage == "MASTERED" } == true
-    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().background(Brush.radialGradient(listOf(Color(0xff230d37),Ink)))) {
+    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().background(Brush.radialGradient(listOf(Color(0xff260d40),Ink)))) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        val initialZoom=(w/(density*420f)).coerceIn(.77f,1.08f)
+        val initialZoom=(w/(density*386f)).coerceIn(.77f,1.08f)
         var zoom by remember(w,h) { mutableFloatStateOf(initialZoom) }
         var offset by remember(w,h) { mutableStateOf(Offset.Zero) }
         val span = layout.values.maxOfOrNull { kotlin.math.abs(it.column) } ?: 0f
@@ -158,6 +167,11 @@ internal fun SkillMap(
             detectTransformGestures { centroid, pan, scale, _ -> move(centroid,pan,scale) }
         }) {
             Canvas(Modifier.fillMaxSize()) {
+                repeat(65){ i ->
+                    val x=((i*43.74f*step+offset.x*.12f)%w+w)%w
+                    val y=((i*i*11.11f*step+offset.y*.13f)%h+h)%h
+                    drawCircle(Lilac.copy(alpha=.08f+(i%6)*.03f),step*(.45f+i%4*.18f),Offset(x,y))
+                }
                 for ((child, links) in parents) {
                     val target=layout.getValue(child)
                     for (id in links) {
@@ -181,8 +195,9 @@ internal fun SkillMap(
                                 cubicTo(x,bottom,end.x,bottom,end.x,end.y)
                             }
                         }
-                        val tone = if (mastered(id) || id in available) Color(0xffe994ff) else Color(0xffb378ec)
-                        drawPath(line,tone.copy(alpha=.21f),style=Stroke(7*step))
+                        val tone = if (mastered(id) || id in available) Color(0xfff1b3ff) else Color(0xffc48afb)
+                        drawPath(line,Violet.copy(alpha=.08f),style=Stroke(16*step))
+                        drawPath(line,tone.copy(alpha=.23f),style=Stroke(7*step))
                         drawPath(line,tone,style=Stroke(2f*step))
                         if(horizontal){
                             val m=(start+end)/2f
@@ -206,15 +221,15 @@ internal fun SkillMap(
                     unlocked -> "Available"
                     else -> "Locked"
                 }
-                val outline=if(done||unlocked)Color(0xffcd6bff) else Color(0xff9063be)
+                val outline=if(done||unlocked)Color(0xffcd6bff) else Color(0xffad81d4)
                 Box(Modifier.offset {IntOffset((pos.x-54*step).toInt(),(pos.y-54*step).toInt())}
                     .requiredSize((108*zoom).dp,(122*zoom).dp)
                     .shadow(if(unlocked||done)12.dp else 2.dp,Medal,ambientColor=Violet,spotColor=Violet)
-                    .clip(Medal).background(Brush.verticalGradient(listOf(if(unlocked||done)Color(0xff341151) else Color(0xff191326),Ink)))
+                    .clip(Medal).background(Brush.verticalGradient(listOf(if(unlocked||done)Color(0xff4a176d) else Color(0xff231333),Ink)))
                     .border((if(done||unlocked)1.9f else 1f).dp,outline,Medal)
                     .clickable{open(item)},contentAlignment=Alignment.Center) {
-                    Column(horizontalAlignment=Alignment.CenterHorizontally){
-                        SkillPicture(item.id,Modifier.size((43*zoom).dp),image)
+                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy((-2).dp)){
+                        SkillPicture(item.id,Modifier.size((54*zoom).dp),image)
                         Text(item.name,modifier=Modifier.width((96*zoom).dp),color=Color.White,fontSize=(12f*zoom).sp,
                             lineHeight=(12*zoom).sp,textAlign=TextAlign.Center,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){

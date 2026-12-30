@@ -33,7 +33,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 @Composable
-fun LivePoseCamera(
+internal fun LivePoseCamera(
+    check: Check,
     useFrontCamera: Boolean,
     onAnalysis: (FormAnalysis) -> Unit,
     onFailure: (String) -> Unit
@@ -41,7 +42,7 @@ fun LivePoseCamera(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val previewView = remember(context) {
-        PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER }
+        PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FIT_CENTER }
     }
     val providerFuture = remember(context) { ProcessCameraProvider.getInstance(context) }
     val currentOnAnalysis by rememberUpdatedState(onAnalysis)
@@ -59,10 +60,10 @@ fun LivePoseCamera(
             listOf(Joint.RIGHT_WRIST,Joint.RIGHT_ELBOW,Joint.RIGHT_SHOULDER,Joint.RIGHT_HIP,Joint.RIGHT_KNEE,Joint.RIGHT_ANKLE))
         Canvas(Modifier.matchParentSize()){
             val (frame,aspect)=overlay?:return@Canvas
-            val h=maxOf(size.height,size.width/aspect)
+            val h=minOf(size.height,size.width/aspect)
             val w=h*aspect
             fun position(p:PosePoint)=Offset((size.width-w)/2+w*(if(useFrontCamera)1f-p.x else p.x),(size.height-h)/2+h*p.y)
-            val side=bones.maxByOrNull{chain->chain.sumOf{(frame.points[it]?.confidence?:0f).toDouble()}}?:return@Canvas
+            for(side in bones){
             val points=side.map{joint->frame.points[joint]?.takeIf{it.confidence>=.60f}?.let(::position)}
             points.zipWithNext().forEach{(a,b)->if(a!=null && b!=null){
                 drawLine(Color(0x885918a4),a,b,8.dp.toPx())
@@ -72,13 +73,14 @@ fun LivePoseCamera(
                 drawCircle(Color(0xff9f23fa),5.dp.toPx(),it)
                 drawCircle(Color.White,3.dp.toPx(),it)
             }
+            }
         }
     }
 
-    DisposableEffect(lifecycleOwner, previewView, useFrontCamera) {
+    DisposableEffect(lifecycleOwner, previewView, useFrontCamera,check) {
         val active = AtomicBoolean(true)
         val lastPublished = AtomicLong(0L)
-        val repCounter = PushUpRepCounter()
+        val tracker = Motion(check)
         val mainExecutor = ContextCompat.getMainExecutor(context)
         val detector = PoseDetection.getClient(
             PoseDetectorOptions.Builder()
@@ -118,9 +120,9 @@ fun LivePoseCamera(
                                     if (active.get() && now - lastPublished.get() >= 90L) {
                                         lastPublished.set(now)
                                         val frame = PoseFrameMapper.fromPose(pose, mappedWidth, mappedHeight, timestamp)
-                                        val feedback = PoseFormEvaluator.evaluatePushUp(frame)
-                                        overlay=if(feedback.isUsable)frame to (mappedWidth.toFloat()/mappedHeight) else null
-                                        currentOnAnalysis(feedback.copy(repetitionCount = repCounter.update(frame)))
+                                        val feedback = tracker.update(frame,mappedWidth.toFloat()/mappedHeight)
+                                        overlay=frame to (mappedWidth.toFloat()/mappedHeight)
+                                        currentOnAnalysis(feedback)
                                     }
                                 }
                                 .addOnFailureListener(mainExecutor) { error ->
