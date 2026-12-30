@@ -1,4 +1,4 @@
-name: Check mobile screens
+name: Skill map performance and upgrade
 on:
   push:
     branches: [ qa/0.6-upgrade ]
@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in {1..110}; do
-            result=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/52737824363 --jq .conclusion)
+            result=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/52742899464 --jq .conclusion)
             if [[ "$result" == success ]]; then exit 0; fi
             if [[ "$result" == failure ]]; then exit 1; fi
             sleep 5
@@ -59,16 +59,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: CalisthenicsPath-debug-apk
-          run-id: 52737824363
+          run-id: 52742899464
           github-token: ${{ github.token }}
           path: candidate
       - uses: actions/download-artifact@v4
         with:
           name: CalisthenicsPath-debug-apk
-          run-id: 52663264298
+          run-id: 52737824363
           github-token: ${{ github.token }}
           path: previous
-      - name: Exercise all screens
+      - name: Compare the same gestures on both signed APKs
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb shell am force-stop com.google.android.apps.nexuslauncher || true

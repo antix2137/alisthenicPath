@@ -136,8 +136,8 @@ internal fun Preferences(){
                 },{Label(if(i<0)"Off" else "%02d:00".format(i))})}
             }
         }
-        DashTitle(Icons.Outlined.NewReleases,"Changelog","0.6.0"){notes=!notes}
-        if(notes)Label(if(Style.pl)"Weryfikacja 50 ćwiczeń, historia AI, misje, własne plany, kalendarz i kopie zapasowe. Zachowujemy postępy z 0.4." else "50 AI checks, form history, missions, workout plans, calendar and backups. Progress from 0.4 is retained.")
+        DashTitle(Icons.Outlined.NewReleases,"Changelog","0.6.1"){notes=!notes}
+        if(notes)Label(if(Style.pl)"0.6.1 · Płynniejsze przesuwanie i powiększanie mapy umiejętności.\n\n0.6.0 · Weryfikacja 50 ćwiczeń, historia AI, misje, własne plany, kalendarz i kopie zapasowe. Zachowujemy postępy z 0.4." else "0.6.1 · Faster panning and zooming on the skill map.\n\n0.6.0 · 50 AI checks, form history, missions, workout plans, calendar and backups. Progress from 0.4 is retained.")
         DashTitle(Icons.Outlined.SystemUpdate,"Check for updates"){
             status="…"
             scope.launch{
@@ -150,7 +150,7 @@ internal fun Preferences(){
                                 val tag=org.json.JSONObject(u.inputStream.bufferedReader().use{it.readText()}).getString("tag_name")
                                 val match=Regex("""^v?(\d+)\.(\d+)(?:\.(\d+))?""").find(tag)?:error("tag")
                                 val code=match.groupValues.drop(1).map{it.toIntOrNull()?:0}
-                                if(code[0]>0 || code[1]>6 || (code[1]==6 && code[2]>0))"Update · $tag" else "Up to date"
+                                if(code[0]>0 || code[1]>6 || (code[1]==6 && code[2]>1))"Update · $tag" else "Up to date"
                             }
                         }finally{u.disconnect()}
                     }.getOrElse{"Could not check for updates"}
