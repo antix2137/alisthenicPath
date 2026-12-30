@@ -38,7 +38,8 @@ internal data class CloudSave(
             (sessions + other.sessions).sortedWith(compareByDescending<WorkoutSessionEntity> { it.completedFully }
                 .thenByDescending { it.completedAtEpochMillis }.thenBy { it.toString() })
                 .distinctBy { it.id }.sortedBy { it.id },
-            (results + other.results).sortedBy { it.toString() }.distinctBy { it.id }.sortedBy { it.id },
+            (results + other.results).sortedWith(compareBy<ExerciseResultEntity>{it.id.startsWith("import-ai06-")}.thenBy{it.toString()})
+                .distinctBy { if(it.id.startsWith("import-ai06-"))it.id.removePrefix("import-") else it.id }.sortedBy { it.id },
             (events + other.events).sortedWith(compareBy<XpEventEntity> { it.createdAtEpochMillis }.thenBy { it.toString() })
                 .distinctBy { it.eventKey }.sortedBy { it.eventKey },
             (badges + other.badges).sortedWith(compareBy<AchievementUnlockEntity> { it.unlockedAtEpochMillis }.thenBy { it.toString() })
@@ -91,7 +92,10 @@ internal suspend fun AppDatabase.restore(save: CloudSave) = withTransaction {
     val badgeIds = current.badges.mapTo(hashSetOf()) { it.achievementId }
     merged.skills.filter { it != existingSkills[it.exerciseId] }.forEach { dao.saveProgress(it) }
     merged.sessions.filter { it != existingSessions[it.id] }.forEach { dao.saveWorkoutSession(it) }
-    merged.results.filter { it.id !in resultIds }.forEach { dao.saveExerciseResult(it) }
+    merged.results.filter { it.id !in resultIds }.forEach {
+        if(it.id.startsWith("ai06-"))dao.deleteImportedDuplicate("import-"+it.id)
+        dao.saveExerciseResult(it)
+    }
     merged.events.filter { it.eventKey !in eventKeys }.forEach { dao.insertXpEvent(it) }
     merged.badges.filter { it.achievementId !in badgeIds }.forEach { dao.insertAchievementUnlock(it) }
     val account = dao.getAccountProgress() ?: AccountProgressEntity()

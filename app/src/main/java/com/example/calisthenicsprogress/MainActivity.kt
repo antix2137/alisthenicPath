@@ -176,7 +176,7 @@ private fun CalisthenicsApp(dao: ProgressDao,session:SessionState) {
     fun submit(result:FormAnalysis,attempt:String,mode:String){
         scope.launch {
             val status=runCatching{progressionRepository.review(result,attempt,mode)}.getOrElse{"Save failed"}
-            Toast.makeText(context,status,Toast.LENGTH_LONG).show()
+            Toast.makeText(context,words(status),Toast.LENGTH_LONG).show()
         }
     }
 
@@ -201,10 +201,10 @@ private fun CalisthenicsApp(dao: ProgressDao,session:SessionState) {
     }
     fun openTree(tree:String){selectedTree=tree;go("Skills")}
     BackHandler(selectedTab!="Home"){go("Home")}
-    if(leaveTo!=null) AlertDialog(onDismissRequest={leaveTo=null},title={Text("Leave workout?")},
-        text={Text("Your current session will stay open. Return with Resume workout. The rest clock keeps running.")},
-        confirmButton={TextButton({selectedTab=leaveTo!!;leaveTo=null}){Text("Leave")}},
-        dismissButton={TextButton({leaveTo=null}){Text("Stay")}})
+    if(leaveTo!=null) AlertDialog(onDismissRequest={leaveTo=null},title={Text(words("Leave workout?"))},
+        text={Text(words("Your current session will stay open. Return with Resume workout. The rest clock keeps running."))},
+        confirmButton={TextButton({selectedTab=leaveTo!!;leaveTo=null}){Text(words("Leave"))}},
+        dismissButton={TextButton({leaveTo=null}){Text(words("Stay"))}})
     Scaffold(containerColor=Ink,bottomBar={Dock(selectedTab,::go)}) { padding ->
         Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(if(Style.black)Ink else Color(0xff160b24),Ink,Ink)))
             .padding(padding).padding(horizontal=14.dp)) {
@@ -270,14 +270,12 @@ private fun SkillsScreen(
 ) {
     var selectedDetail by remember { mutableStateOf<Exercise?>(null) }
     var searching by remember { mutableStateOf(false) }
-    if(searching) SkillSearch(exercises,progressById,unlockedIds={ ex ->
-        SkillUnlockEngine.isUnlocked(ex.toSkillDefinition(), progressById.mapValues{it.value.toSkillProgress()})
-    },dismiss={searching=false}){ onTreeSelected(it.tree);selectedDetail=it;searching=false }
     val definitions = remember(exercises) { exercises.map { it.toSkillDefinition() } }
     val progressModels = remember(progressById) { progressById.mapValues { it.value.toSkillProgress() } }
     val unlockedIds = remember(definitions, progressModels) {
         SkillUnlockEngine.unlockedSkills(definitions, progressModels).map { it.id }.toSet()
     }
+    if(searching) SkillSearch(exercises,progressById,unlockedIds={ex->ex.id in unlockedIds},dismiss={searching=false}){ onTreeSelected(it.tree);selectedDetail=it;searching=false }
     val treeItems = remember(exercises, selectedTree) {
         exercises.filter { it.tree == selectedTree }.sortedBy { it.orderIndex }
     }
@@ -305,7 +303,7 @@ private fun SkillsScreen(
             Label("$masteredCount / ${treeItems.size} mastered",Modifier.weight(1f),12,Mist)
             IconButton({searching=true}){Icon(Icons.Outlined.Search,"Search skills")}
             TextButton(onClick = { showMap = !showMap }) {
-                Text(if (showMap) "Show list" else "Show map")
+                Text(words(if (showMap) "Show list" else "Show map"))
             }
         }
         if (showMap) {
@@ -335,7 +333,7 @@ private fun SkillsScreen(
                             progress = { if (treeItems.isEmpty()) 0f else masteredCount.toFloat() / treeItems.size },
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Text("Tap a node or one of its prerequisite links to navigate the skill network.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(words("Tap a node or one of its prerequisite links to navigate the skill network."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -397,10 +395,10 @@ private fun SkillsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (prerequisiteGroups.isNotEmpty()) {
-                            Text("REQUIRES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(words("REQUIRES"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             prerequisiteGroups.forEachIndexed { groupIndex, group ->
                                 if (groupIndex > 0) {
-                                    Text("OR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                                    Text(words("OR"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -408,7 +406,7 @@ private fun SkillsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     group.forEachIndexed { prereqIndex, id ->
-                                        if (prereqIndex > 0) Text("+", style = MaterialTheme.typography.labelSmall)
+                                        if (prereqIndex > 0) Text(words("+"), style = MaterialTheme.typography.labelSmall)
                                         val prerequisite = exercises.firstOrNull { it.id == id }
                                         AssistChip(
                                             onClick = { openNode(id) },
@@ -420,7 +418,7 @@ private fun SkillsScreen(
                             }
                         }
                         if (children.isNotEmpty()) {
-                            Text("UNLOCKS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(words("UNLOCKS"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -437,7 +435,7 @@ private fun SkillsScreen(
                                 }
                             }
                         }
-                        Text(exercise.trainingNote.ifBlank { exercise.description }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(words(exercise.trainingNote.ifBlank { exercise.description }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Label("${(ratio*100).toInt()}% · "+if(exercise.id in verified)"Verified by AI" else if(isMastered)"Legacy" else if(exercise.id in Checks.all)"AI Form" else "Practice only",color=Lilac)
                     }
                 }
@@ -477,19 +475,20 @@ private fun SkillsScreen(
                         showMap=true;selectedDetail=null
                     }
                     Text("${exercise.tree} • ${exercise.difficulty}")
-                    Text("Target: ${exercise.targetValue} ${exercise.targetUnit}")
-                    Text("Equipment: ${exercise.equipment}")
-                    Text(exercise.description.ifBlank { exercise.trainingNote })
-                    Text("Requires: ${exercise.prerequisiteDisplay(exercises)}")
+                    Text((if(Style.pl)"Cel · " else "Target · ")+"${exercise.targetValue} ${exercise.targetUnit.replace('_',' ')}")
+                    Text(words("Equipment")+" · "+exercise.equipment)
+                    BodyDiagram(exercise)
+                    Text(words(exercise.description.ifBlank { exercise.trainingNote }))
+                    Text((if(Style.pl)"Wymaga · " else "Requires · ")+exercise.prerequisiteDisplay(exercises))
                     Text(
                         if (isMastered) "Status: MASTERED"
                         else "Best recorded: ${saved?.bestValue ?: 0} ${exercise.targetUnit}"
                     )
-                    if (exercise.requiresBothSides) Text("Train both sides evenly.")
+                    if (exercise.requiresBothSides) Text(words("Train both sides evenly."))
                     if(exercise.requiresTechniqueReview && exercise.trainingNote.isNotBlank() && exercise.description.isNotBlank() && exercise.trainingNote.trim()!=exercise.description.trim()) Text(exercise.trainingNote)
                 }
             },
-            confirmButton = { TextButton(onClick = { selectedDetail = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { selectedDetail = null }) { Text(words("Close")) } }
         )
     }
 }
@@ -551,8 +550,8 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
     }
     summary?.let{result->
         AlertDialog(onDismissRequest={summary=null},icon={Icon(Icons.Outlined.EmojiEvents,null,Modifier.size(58.dp),tint=Lilac)},
-            title={Text("Workout saved")},text={Label(result,size=18,heavy=true,center=true)},
-            confirmButton={TextButton({summary=null}){Text("Close")}})
+            title={Text(words("Workout saved"))},text={Label(result,size=18,heavy=true,center=true)},
+            confirmButton={TextButton({summary=null}){Text(words("Close"))}})
     }
     fun buildPlan() {
         val selectedCategories = selectedTrees.mapNotNull { tree ->
@@ -671,7 +670,7 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                         }
                     }
                     Action("Skip rest",Modifier.fillMaxWidth(),Icons.Outlined.SkipNext,primary=false,enabled=seconds>0){session.rest(0);seconds=0}
-                    TextButton({session.rest(session.left()+30);seconds=session.left()},Modifier.align(Alignment.CenterHorizontally)){Text("+30s")}
+                    TextButton({session.rest(session.left()+30);seconds=session.left()},Modifier.align(Alignment.CenterHorizontally)){Text(words("+30s"))}
                 }
             }
             Pane {
@@ -688,7 +687,7 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                 }
                 Action("Replace",Modifier.weight(1f),Icons.Outlined.SwapHoriz,primary=false,enabled=done==0 && seconds==0){replace=true}
             }
-            if(replace) AlertDialog(onDismissRequest={replace=false},title={Text("Replace")},text={
+            if(replace) AlertDialog(onDismissRequest={replace=false},title={Text(words("Replace"))},text={
                 val choices=exercises.filter{ex->ex.id in unlocked && matchesGear(ex,gear) && list.none{it.skillId==ex.id}}
                 if(choices.isEmpty())Label("No alternative")
                 else LazyColumn(Modifier.heightIn(max=300.dp)){
@@ -699,16 +698,15 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                         replace=false
                     }){Text(ex.name)}}
                 }
-            },confirmButton={TextButton({replace=false}){Text("Cancel")}})
+            },confirmButton={TextButton({replace=false}){Text(words("Cancel"))}})
             fun save(){
                 if(saving)return
                 saving=true
                 val completedIds=list.filter{(completedSets[it.skillId]?:0)>=it.sets}.map{it.skillId}
                 scope.launch {
                     try {
-                        dao.saveWorkoutSession(WorkoutSessionEntity(workout.id,workout.title,session.startedAt,System.currentTimeMillis(),
+                        progressionRepository.saveSession(WorkoutSessionEntity(workout.id,workout.title,session.startedAt,System.currentTimeMillis(),
                             workout.plannedDurationMinutes,completedIds.joinToString(","),allSetsDone))
-                        if(allSetsDone)progressionRepository.awardWorkoutCompletion(workout.id)
                         summary=(if(allSetsDone)"VICTORY  ·  +20 XP" else "Partial")+"\n${completedSets.values.sum()} sets  ·  ${timeLabel((System.currentTimeMillis()-session.startedAt)/1000)}"
                         session.reset()
                     } finally {saving=false}
@@ -717,10 +715,10 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
             Action(if(allSetsDone)"Finish workout" else "Save partial workout",Modifier.fillMaxWidth(),Icons.Outlined.Check,
                 primary=allSetsDone,enabled=!saving){save()}
             Action("Stop",Modifier.fillMaxWidth(),Icons.Outlined.Stop,primary=false,danger=true,enabled=!saving){stop=true}
-            if(stop) AlertDialog(onDismissRequest={stop=false},title={Text("Discard session?")},
-                text={Text("Unsaved sets will be lost. To keep this session, return and save it.")},
-                confirmButton={TextButton({session.reset();stop=false}){Text("Discard",color=Ember)}},
-                dismissButton={TextButton({stop=false}){Text("Keep training")}})
+            if(stop) AlertDialog(onDismissRequest={stop=false},title={Text(words("Discard session?"))},
+                text={Text(words("Unsaved sets will be lost. To keep this session, return and save it."))},
+                confirmButton={TextButton({session.reset();stop=false}){Text(words("Discard"),color=Ember)}},
+                dismissButton={TextButton({stop=false}){Text(words("Keep training"))}})
         }
     }
 }
@@ -858,8 +856,7 @@ private fun ProfileScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
     LaunchedEffect(cloudOpen){if(cloudOpen)cloudAnchor.bringIntoView()}
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         Identity(accountProgress,exercises,progress,xpEvents)
-        Preferences()
-        LevelHero(accountProgress,true)
+
         Pane{
             DashTitle(Icons.Outlined.WorkspacePremium,"Achievements","${awards.count{it.id in unlocked}} / ${awards.size} unlocked"){expanded=!expanded}
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -882,6 +879,7 @@ private fun ProfileScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                     (if(a.rewardXp>=100)"Epic" else if(a.rewardXp>=50)"Rare" else "Common")+" · "+a.description,size=12,color=if(a.rewardXp>=50)Lilac else Mist)
             }
         }
+        Preferences()
         Box(Modifier.bringIntoViewRequester(cloudAnchor)){CloudPanel(cloudOpen){cloudOpen=!cloudOpen}}
         Pane {
             DashTitle(Icons.Outlined.Settings,"Settings")
@@ -995,10 +993,15 @@ private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,m
         starting=3
         while(starting>0){delay(1000);starting--}
     }
+    val latestFinish by rememberUpdatedState(newValue={finish()})
+    DisposableEffect(Unit){
+        onDispose { if(running && lastGood!=null)latestFinish() }
+    }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         cameraGranted = granted
+        if(granted)starting=3
         running=granted
         if (!granted) message = "Camera permission was not granted. You can still analyze a saved video."
     }
@@ -1051,7 +1054,7 @@ private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,m
         }
         if(live)Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Label("Voice cues",Modifier.weight(1f),14,heavy=true)
-            Label("English  ",size=12,color=Mist)
+            Label(if(Style.pl)"Polski" else "English  ",size=12,color=Mist)
             Switch(voice,setVoice)
         }
         key(id,useFrontCamera){ SpeechCoach(analysis,active && voice && !picking) }
@@ -1066,7 +1069,10 @@ private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,m
                                 analysis=result;message=null
                                 if(result.isUsable){
                                     lastGood=result;lostAt=0L
-                                    if(current!=null && result.measured(current)>=current.targetValue)finish()
+                                    if(current!=null && result.measured(current)>=current.targetValue){
+                                        finish()
+                                        message=if(Style.pl)"Osiągnięto cel" else "Target reached"
+                                    }
                                 }else if(lastGood!=null){
                                     val now=android.os.SystemClock.elapsedRealtime()
                                     if(lostAt==0L)lostAt=now

@@ -1,4 +1,4 @@
-# Calisthenics Path 0.3.0
+# Calisthenics Path 0.6.0
 
 Calisthenics Path is an offline-first Android app for tracking calisthenics skills, planning workouts and reviewing training progress.
 
@@ -15,9 +15,13 @@ Calisthenics Path is an offline-first Android app for tracking calisthenics skil
 - AI Form Checker with on-device pose detection, live camera mode, front/back camera switching, push-up rep tracking and recorded-video analysis.
 - Local Room database for offline persistence.
 
-## AI Form scope in 0.3
+## What changed in 0.6.0
 
-AI Form is an experimental feature and currently focuses on push-ups. It is not a universal technique coach and does not support full multi-exercise analysis yet. Broader exercise coverage, deeper technique evaluation and additional device refinement are planned for 0.4.
+- Verify an available skill with the live camera or a local clip. The checker uses on-device pose estimates and 50 selected motion profiles (11 Push, 12 Pull, 13 Core, 14 Legs). New mastery requires a qualifying result and the prerequisites. Unsupported skills remain visible. Legacy progress and XP are retained.
+- Search all 125 entries, filter the catalogue and follow a goal with the map controls. The 3D diagram highlights muscle groups. Selected movement families include simplified animated sketches.
+- Choose equipment, plan recovery, save routines, build custom exercise blocks or swap a movement. Rest alerts are best-effort Android alarms. Android can delay or silence them.
+- Explore activity history, technique trends, rank rewards and monthly share cards. Profile settings include themes, an AMOLED mode, reduced motion, language and reminder controls. Some text, including exercise names, remains in English.
+- The check estimates movement against the chosen profile. Similar grips, left/right sides, equipment contact, depth and muscle activation can be ambiguous. The badge is an app milestone, not a certificate of technique. Do not rely on the checker for injury prevention.
 
 ## Requirements
 
@@ -31,7 +35,7 @@ AI Form is an experimental feature and currently focuses on push-ups. It is not 
 Open the repository in Android Studio and allow Gradle sync to complete. The repository currently does not include Gradle wrapper scripts, so from the project root you can run the same tasks used by CI with a local Gradle 8.11.1 installation:
 
 ```bash
-gradle --no-daemon testDebugUnitTest assembleDebug
+gradle --no-daemon -PlocalPreview=true testDebugUnitTest assembleDebug
 ```
 
 The debug APK is generated at:
@@ -42,15 +46,14 @@ app/build/outputs/apk/debug/app-debug.apk
 
 GitHub Actions also builds the debug APK and publishes it as the `CalisthenicsPath-debug-apk` workflow artifact.
 
-## Data and limitations
+Local preview builds have a separate application ID. The signed test workflow uses the existing Android package and verifies the certificate. To update a signed preview, install the signed APK over it. If Android refuses an update, keep the old installation while checking the signing certificate and version code.
 
-- Training data is stored locally on the device; there is no cloud sync or account backup in this version.
-- Uninstalling the app can remove locally stored progress. Export/restore is not currently available.
-- Skill benchmarks and progression relationships are structured guidance, not a substitute for qualified coaching.
-- AI Form results are experimental and should be treated as feedback assistance, not medical or professional coaching advice.
+## Data
+
+Training works offline. Optional Google sign-in merges skills, results, workout history, XP and achievements with the owner's Firestore save. Files exported in Profile contain those training records and are private. Restore merges by ID. Imported results are marked as legacy. Local preferences, avatar, plans, calendar and detailed analysis diagnostics stay on the device. Videos are not uploaded or added to backups. Deleting the app can remove all local data.
 
 ## Version
 
-- Version name: 0.3.0
-- Version code: 2
-- Minimum Android version: 8.0 (API 26)
+- Version name 0.6.0
+- Version code 8
+- Android 8.0 (API 26) and above

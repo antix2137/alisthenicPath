@@ -141,12 +141,13 @@ internal class Motion(private val check:Check){
         val both=id in setOf("push_005","push_006","push_007","pull_008","pull_009","legs_008","legs_010","legs_012","legs_013","legs_019") ||
             m in setOf(Move.LUNGE,Move.TAP,Move.BIRD,Move.DEAD_BUG,Move.CLIMBER)
         if(sides.isEmpty() || (both && sides.size<2))return lost(if(both)"Keep both sides visible, including wrists and ankles." else "Keep shoulder, elbow, wrist, hip, knee and ankle in frame.")
-        val s=sides.find{it.left==preferred} ?: when(m){
+        val dynamicSide=m in setOf(Move.LUNGE,Move.SINGLE,Move.STEP,Move.CALF,Move.BRIDGE)
+        val s=sides.find{!dynamicSide && it.left==preferred} ?: when(m){
             Move.CALF,Move.SINGLE,Move.BRIDGE -> sides.maxBy{it.a.y}
             Move.STEP,Move.LUNGE -> sides.minBy{it.knee}
             else -> sides.maxBy{it.confidence}
         }
-        if(preferred!=null && preferred!=s.left)reset()
+        if(!dynamicSide && preferred!=null && preferred!=s.left)reset()
         preferred=s.left
         val other=sides.find{it!=s}
         val u=s.unit
@@ -285,7 +286,7 @@ internal class Motion(private val check:Check){
             m==Move.LUNGE || m==Move.STEP -> sides.minBy{it.knee}.left
             m==Move.SINGLE || m==Move.BRIDGE || m==Move.CALF -> sides.maxBy{it.a.y}.left
             id=="core_002" -> sides.maxBy{it.s.y}.left
-            id=="pull_012" && other!=null -> s.s.dist(s.w)<other.s.dist(other.w) == s.left
+            id=="pull_012" && other!=null -> (s.s.dist(s.w)<other.s.dist(other.w)) == s.left
             else -> s.left
         }
         fun complete(clean:Boolean){

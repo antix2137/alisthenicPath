@@ -38,7 +38,7 @@ internal fun FormPicker(exercises:List<Exercise>,selected:Check,onClose:()->Unit
                     IconButton(onClose){Icon(Icons.Outlined.Close,"Close")}
                 }
                 OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,
-                    placeholder={Text("Search all skills")},leadingIcon={Icon(Icons.Outlined.Search,null)})
+                    placeholder={Text(words("Search all skills"))},leadingIcon={Icon(Icons.Outlined.Search,null)})
                 Choices(listOf("Push","Pull","Core","Legs"),{query.isBlank() && it==tree}){tree=it;query=""}
                 val options=exercises.filter{it.id in choices && (if(query.isBlank())it.tree==tree else it.name.contains(query.trim(),true))}
                 if(options.isEmpty())Label("No matches. Try a different exercise.",color=Mist)
@@ -80,10 +80,10 @@ internal fun SpeechCoach(result:FormAnalysis?,enabled:Boolean){
         onDispose{tts.stop();tts.shutdown()}
     }
     var ready by remember{mutableStateOf(false)}
-    LaunchedEffect(status){
-        ready=status==TextToSpeech.SUCCESS && (voice?.setLanguage(Locale.US)?:-1)>=0
+    LaunchedEffect(status,Style.pl){
+        ready=status==TextToSpeech.SUCCESS && (voice?.setLanguage(if(Style.pl)Locale.forLanguageTag("pl-PL") else Locale.US)?:-1)>=0
     }
-    if(status!=null && !ready)Label("English speech unavailable on this device.",size=12,color=Ember)
+    if(status!=null && !ready)Label(if(Style.pl)"Brak polskiego głosu w telefonie." else "English speech unavailable on this device.",size=12,color=Ember)
     val tip=result?.feedback?.firstOrNull{it.severity!=FeedbackSeverity.GOOD}?.detail
     val count=result?.repetitionCount?:0
     val interval=(result?.holdMs?:0)/5000
@@ -95,10 +95,10 @@ internal fun SpeechCoach(result:FormAnalysis?,enabled:Boolean){
                 kotlinx.coroutines.delay(1200)
                 val now=android.os.SystemClock.elapsedRealtime()
                 if(now-last<8000)return@LaunchedEffect
-                last=now;tip
+                last=now;words(tip)
             }
             count>0->count.toString()
-            interval>0->"${interval*5} seconds"
+            interval>0->if(Style.pl)"${interval*5} sekund" else "${interval*5} seconds"
             else->return@LaunchedEffect
         }
         voice?.speak(say,TextToSpeech.QUEUE_FLUSH,null,"form")

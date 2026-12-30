@@ -106,16 +106,16 @@ internal fun PlanEditor(options:List<WorkoutExercise>,rest:Int,commit:(Routine)-
     var sets by remember{mutableIntStateOf(2)}
     var unit by remember{mutableStateOf("Reps")}
     var group by remember{mutableStateOf("Push")}
-    AlertDialog(onDismissRequest=close,title={Text("Create plan")},text={
+    AlertDialog(onDismissRequest=close,title={Text(words("Create plan"))},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)){
-            OutlinedTextField(title,{title=it.take(30)},label={Text("Plan name")},singleLine=true)
+            OutlinedTextField(title,{title=it.take(30)},label={Text(words("Plan name"))},singleLine=true)
             Label("Sets",color=Mist)
             Choices(listOf("1","2","3","4"),{it=="$sets"}){sets=it.toInt()}
             Label("Selected · ${chosen.size} / 10",color=Lilac)
             chosen.toList().forEach{b->TextButton({chosen.remove(b)}){Text("−  ${b.name} × ${b.sets}")}}
             HorizontalDivider()
             Label("Custom exercise",heavy=true)
-            OutlinedTextField(own,{own=it.take(35)},label={Text("Name")},singleLine=true)
+            OutlinedTextField(own,{own=it.take(35)},label={Text(words("Name"))},singleLine=true)
             Choices(listOf("Push","Pull","Core","Legs"),{it==group}){group=it}
             Choices(listOf("Reps","Seconds"),{it==unit}){unit=it}
             OutlinedTextField(reps,{reps=it.filter(Char::isDigit).take(3)},label={Text(unit)},singleLine=true)
@@ -129,8 +129,8 @@ internal fun PlanEditor(options:List<WorkoutExercise>,rest:Int,commit:(Routine)-
                     enabled=chosen.size<10 && chosen.none{it.id==item.skillId}){Text("+  ${item.skillName}")}
             }
         }
-    },confirmButton={TextButton({commit(Routine(title.trim(),chosen.toList()))},enabled=chosen.isNotEmpty() && title.isNotBlank()){Text("Save")}},
-      dismissButton={TextButton(close){Text("Cancel")}})
+    },confirmButton={TextButton({commit(Routine(title.trim(),chosen.toList()))},enabled=chosen.isNotEmpty() && title.isNotBlank()){Text(words("Save"))}},
+      dismissButton={TextButton(close){Text(words("Cancel"))}})
 }
 
 @Composable
@@ -149,8 +149,8 @@ internal fun Planner(prefs:SharedPreferences,history:List<WorkoutSessionEntity>,
         DashTitle(Icons.Outlined.Flag,"Target skill",all.find{it.id==goal}?.name?:"Auto"){panel=if(panel=="goal")"" else "goal"}
         if(panel=="goal"){
             var filter by remember{mutableStateOf("")}
-            OutlinedTextField(filter,{filter=it},label={Text("Search skills")})
-            TextButton({choose("");panel=""}){Text("Auto")}
+            OutlinedTextField(filter,{filter=it},label={Text(words("Search skills"))})
+            TextButton({choose("");panel=""}){Text(words("Auto"))}
             LazyColumn(Modifier.heightIn(max=200.dp)){
                 items(all.filter{it.name.contains(filter,true)}){ex->TextButton({choose(ex.id);panel=""}){Text(ex.name)}}
             }

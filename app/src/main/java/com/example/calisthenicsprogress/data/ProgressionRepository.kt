@@ -101,7 +101,12 @@ class ProgressionRepository(
             if(value>=exercise.targetValue) "Verified by AI" else "Saved · $value / ${exercise.targetValue}"
         }
 
-    suspend fun awardWorkoutCompletion(workoutId: String) {
+    suspend fun saveSession(session:WorkoutSessionEntity) = database.withTransaction {
+        dao.saveWorkoutSession(session)
+        if(session.completedFully)awardWorkoutCompletion(session.id)
+    }
+
+    private suspend fun awardWorkoutCompletion(workoutId: String) {
         database.withTransaction {
             awardXpInternal(
                 eventKey = "workout:$workoutId:complete",
