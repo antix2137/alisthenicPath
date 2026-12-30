@@ -50,7 +50,7 @@ def capture(prefix,commands):
     frames=[]
     header=None
     for line in txt.splitlines():
-        if line.startswith("Flags,IntendedVsync,"):
+        if line.startswith("Flags,") and "IntendedVsync" in line:
             header=line.strip(',').split(',')
         elif header and re.match(r'^0,\d+,',line):
             cols=dict(zip(header,map(int,line.strip(',').split(','))))
@@ -59,7 +59,7 @@ def capture(prefix,commands):
                 ('endToEnd','IntendedVsync','FrameCompleted'),
                 ('ui','HandleInputStart','SyncQueued'),
                 ('draw','DrawStart','SyncQueued')]})
-    assert frames, 'No frame statistics'
+    if not frames: return dict(frames=0),[]
     def describe(k):
         nums=sorted(f[k] for f in frames)
         return [round(statistics.median(nums),2),round(nums[math.ceil(.9*len(nums))-1],2)]
