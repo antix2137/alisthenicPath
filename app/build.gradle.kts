@@ -17,8 +17,8 @@ android {
         applicationId = "com.example.calisthenicsprogress"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.4.0-alpha04.1"
+        versionCode = 8
+        versionName = "0.6.0"
         val preview = providers.gradleProperty("localPreview").orNull == "true"
         if (preview) {
             applicationIdSuffix = ".preview"

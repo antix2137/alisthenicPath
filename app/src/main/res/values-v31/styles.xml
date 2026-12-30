@@ -1,0 +1,6 @@
+<resources>
+    <style name="Launch" parent="Night">
+        <item name="android:windowSplashScreenBackground">#08060e</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/launcher</item>
+    </style>
+</resources>

@@ -88,6 +88,7 @@ private val skillTrees = listOf("Push", "Pull", "Core", "Legs")
 class MainActivity : ComponentActivity() {
     private val session by viewModels<SessionState>()
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Night)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle=SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle=SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         val database = AppDatabase.get(applicationContext)

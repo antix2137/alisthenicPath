@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [ main, preview/0.4-signed ]
+    branches: [ main, preview/0.6-signed ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
           cache-read-only: true
       # Only main and this exact reviewed preview branch receive secrets.
       - name: Prepare trusted signed build
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/preview/0.4-signed') && github.event_name != 'pull_request'
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/preview/0.6-signed') && github.event_name != 'pull_request'
         shell: bash
         env:
           CP_KEY: ${{ secrets.CP_TEST_KEYSTORE_BASE64 }}
@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          if [[ "$GITHUB_REF" == "refs/heads/preview/0.4-signed" && ( -z "$CP_KEY" || -z "$CP_FIREBASE" ) ]]; then
+          if [[ "$GITHUB_REF" == "refs/heads/preview/0.6-signed" && ( -z "$CP_KEY" || -z "$CP_FIREBASE" ) ]]; then
             echo "::error::Signed cloud preview requires both repository secrets"
             exit 1
           fi
@@ -53,7 +53,7 @@ jobs:
           printf '%s' "$CP_KEY" | base64 --decode > "$RUNNER_TEMP/cp-test-key"
           java scripts/PrepareDebugKey.java "$RUNNER_TEMP/cp-test-key" "$HOME/.android/debug.keystore"
           rm -f "$RUNNER_TEMP/cp-test-key"
-          if [[ "$GITHUB_REF" == "refs/heads/preview/0.4-signed" ]]; then
+          if [[ "$GITHUB_REF" == "refs/heads/preview/0.6-signed" ]]; then
             expected="22e9eb6ba74e940ef6288a069bfe225b5aa629eb702c5dc8c703385802bd3635"
             actual=$(keytool -exportcert -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android | sha256sum | cut -d' ' -f1)
             if [[ "$actual" != "$expected" ]]; then
@@ -113,7 +113,7 @@ jobs:
           java -cp "$(dirname "$signer")/lib/apksigner.jar" scripts/VerifyApkCertificate.java "$final" "$expected"
           mv "$final" "$apk"
       - name: Remove temporary signing and client files
-        if: always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/preview/0.4-signed') && github.event_name != 'pull_request'
+        if: always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/preview/0.6-signed') && github.event_name != 'pull_request'
         run: rm -f "$RUNNER_TEMP/cp-test-key" "$HOME/.android/debug.keystore" app/google-services.json
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

@@ -1,0 +1,10 @@
+<resources>
+    <style name="Night" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#08060e</item>
+        <item name="android:colorAccent">#da9bff</item>
+        <item name="android:navigationBarColor">#08060e</item>
+    </style>
+    <style name="Launch" parent="Night">
+        <item name="android:windowBackground">@drawable/splash</item>
+    </style>
+</resources>
