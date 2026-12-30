@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 · signed test build
+
+- Pan and pinch the skill tree without measuring every visible skill name again. Links reuse their curves and the map prepares nearby tiles before they enter view.
+- Reuse the loaded skill artwork on return visits.
+
 ## 0.6.0 · signed test build
 
 - Full Planche launcher, dark launch screen, skill search, optional minimap, goal focus and muscle view.

@@ -4,7 +4,6 @@ import android.graphics.BitmapFactory
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.Icons
@@ -68,16 +67,18 @@ private object Artwork {
                 o.x+minOf(192,r+4),o.y+minOf(192,b+4))
         }
     }
-    @Volatile private var image:ImageBitmap?=null
+    @Volatile var image:ImageBitmap?=null
+        private set
     @Synchronized fun get(assets:android.content.res.AssetManager):ImageBitmap {
         return image ?: assets.open("skill_icons.webp").use {
-            requireNotNull(BitmapFactory.decodeStream(it)).also{bitmap->measure(bitmap)}.asImageBitmap().also { bitmap -> image=bitmap }
+            requireNotNull(BitmapFactory.decodeStream(it)).also{bitmap->measure(bitmap);bitmap.prepareToDraw()}.asImageBitmap().also { bitmap -> image=bitmap }
         }
     }
 }
 
 @Composable
 internal fun sheet(): ImageBitmap? {
+    Artwork.image?.let { return it }
     val assets=LocalContext.current.assets
     return produceState<ImageBitmap?>(null,assets){
         value=withContext(Dispatchers.IO){Artwork.get(assets)}
@@ -86,7 +87,7 @@ internal fun sheet(): ImageBitmap? {
 
 @Composable
 internal fun SkillPicture(id:String,modifier:Modifier,image:ImageBitmap?=sheet()){
-    val origin=pictureOrigin(id)?:return
+    val origin=remember(id){pictureOrigin(id)}?:return
     Canvas(modifier){
         if(image==null)return@Canvas
         val rect=Artwork.rects[origin]?:return@Canvas
@@ -161,6 +162,17 @@ internal fun SkillMap(
         }
         lanes
     }
+    val links = remember(layout, parents) {
+        buildList {
+            for ((child, inputs) in parents) for (id in inputs) {
+                val source = layout[id] ?: continue
+                add(MapLink(id, child, source, layout.getValue(child), detours[id to child]))
+            }
+        }
+    }
+    val active = remember(available, progress) {
+        available + progress.filterValues { isDone(it) }.keys
+    }
     val pathIds=remember(parents,goal){
         val seen=mutableSetOf<String>()
         fun visit(id:String){
@@ -178,116 +190,30 @@ internal fun SkillMap(
     val gold=Color(0xffffd181)
     val image = sheet()
     val density = LocalDensity.current.density
-    val violet = Color(0xFFCF98FF)
     val green = Color(0xFF69E6BA)
     fun mastered(id: String) = progress[id]?.let { it.mastered || it.masteryStage == "MASTERED" } == true
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().background(Brush.radialGradient(listOf(Color(0xff260d40),Ink)))) {
         val w = constraints.maxWidth.toFloat()
         val h = (constraints.maxHeight-48*density).coerceAtLeast(1f)
-        val initialZoom=(w/(density*386f)).coerceIn(.77f,1.08f)
-        var zoom by remember(w,h) { mutableFloatStateOf(initialZoom) }
-        var offset by remember(w,h) { mutableStateOf(Offset.Zero) }
-        val span = layout.values.maxOfOrNull { kotlin.math.abs(it.column) } ?: 0f
-        val last = layout.values.maxOfOrNull { it.row } ?: 0
-        fun move(center: Offset, pan: Offset, factor: Float) {
-            val scale = (zoom * factor).coerceIn(.45f, 1.65f)
-            val point = center - Offset(w/2,0f)
-            val next = point + pan - (point - offset) * (scale / zoom)
-            val xLimit = ((span * 124 + 86) * density * scale - w/2).coerceAtLeast(0f)
-            val yLimit = ((last * 156 + 150) * density * scale + 8*density - h).coerceAtLeast(0f)
-            offset = Offset(next.x.coerceIn(-xLimit,xLimit), next.y.coerceIn(-yLimit,0f))
-            zoom = scale
-        }
-        fun focusOn(slot:MapSlot?){
-            zoom=initialZoom
-            offset=Offset.Zero
-            if(slot!=null) move(Offset.Zero,Offset(-slot.column*124*density*zoom,h/2-(slot.row*156+62)*density*zoom),1f)
-        }
-        LaunchedEffect(goal,layout,w,h){focusOn(goal?.let{layout[it]})}
-        val step = density * zoom
-        fun center(slot: MapSlot) = offset + Offset(w/2 + slot.column * 124 * step, (slot.row * 156 + 62) * step)
-        Box(Modifier.fillMaxSize().padding(bottom=48.dp).clipToBounds().pointerInput(layout,w,h) {
-            detectTransformGestures { centroid, pan, scale, _ -> move(centroid,pan,scale) }
-        }) {
-            Canvas(Modifier.fillMaxSize()) {
-                repeat(65){ i ->
-                    val x=((i*43.74f*step+offset.x*.12f)%w+w)%w
-                    val y=((i*i*11.11f*step+offset.y*.13f)%h+h)%h
-                    drawCircle(Lilac.copy(alpha=.08f+(i%6)*.03f),step*(.45f+i%4*.18f),Offset(x,y))
-                }
-                for ((child, links) in parents) {
-                    val target=layout.getValue(child)
-                    for (id in links) {
-                        val parent = layout[id] ?: continue
-                        val horizontal=parent.row==target.row
-                        val direction=if(target.column>parent.column)1 else -1
-                        val start=center(parent)+if(horizontal)Offset(direction*54*step,7*step) else Offset(0f,68*step)
-                        val end=center(target)+if(horizontal)Offset(-direction*54*step,7*step) else Offset(0f,-54*step)
-                        if(maxOf(start.y,end.y)<-42*step || minOf(start.y,end.y)>h+42*step)continue
-                        val mid = (start.y+end.y)/2
-                        val line = Path().apply {
-                            moveTo(start.x,start.y)
-                            val lane = detours[id to child]
-                            if (horizontal) lineTo(end.x,end.y) else if (lane == null) {
-                                cubicTo(start.x,mid,end.x,mid,end.x,end.y)
-                            } else {
-                                val x = w/2 + offset.x + lane*step
-                                val top = start.y + 24*step
-                                val bottom = end.y - 20*step
-                                cubicTo(start.x,top,x,top,x,top+14*step)
-                                lineTo(x,bottom-14*step)
-                                cubicTo(x,bottom,end.x,bottom,end.x,end.y)
-                            }
-                        }
-                        val tone = if(child in pathIds && id in pathIds) gold else if (mastered(id) || id in available) Color(0xfff1b3ff) else Color(0xffc48afb)
-                        drawPath(line,Violet.copy(alpha=.08f),style=Stroke(16*step))
-                        drawPath(line,tone.copy(alpha=.23f),style=Stroke(7*step))
-                        drawPath(line,tone,style=Stroke(2f*step))
-                        if(Style.motion && (child in pathIds || id in available)){
-                            drawPath(line,Color.White.copy(alpha=.83f),style=Stroke(2.4f*step,
-                                pathEffect=PathEffect.dashPathEffect(floatArrayOf(6*step,34*step),-40*step*pulse.value)))
-                        }
-                        if(horizontal){
-                            val m=(start+end)/2f
-                            for(sign in listOf(1,-1))drawLine(tone,m+Offset(-direction*3*step,sign*4*step),m+Offset(direction*2*step,0f),2*step)
-                        }else drawCircle(tone,3*step,end)
-                    }
-                }
+        val view = remember(w,h,density,layout) { MapViewport(w,h,density,layout.values) }
+        val span = view.span
+        val last = view.last
+        LaunchedEffect(goal,view) { view.focusOn(goal?.let { layout[it] }) }
+
+        // Only a change of visible IDs needs composition. Fractional gesture updates
+        // invalidate the link canvas and the tile transforms, not text or layout.
+        val nearby by remember(items,view) {
+            derivedStateOf(structuralEqualityPolicy()) {
+                items.filter { view.nearby(layout.getValue(it.id).anchor) }
             }
-            for (item in items) {
-                val pos = center(layout.getValue(item.id))
-                if (pos.y < -100*step || pos.y > h+60*step || pos.x !in -64*step..w+64*step) continue
-                val done = mastered(item.id)
-                val unlocked = item.id in available
-                val tone = when {
-                    done -> green
-                    unlocked -> violet
-                    else -> Color(0xFF9588AC)
-                }
-                val status = when {
-                    item.id==goal && !done -> "Goal"
-                    done -> "Mastered"
-                    unlocked -> "Available"
-                    else -> "Locked"
-                }
-                val outline=if(item.id in pathIds)gold else if(done||unlocked)Color(0xffcd6bff) else Color(0xffad81d4)
-                Box(Modifier.offset {IntOffset((pos.x-54*step).toInt(),(pos.y-54*step).toInt())}
-                    .requiredSize((108*zoom).dp,(122*zoom).dp)
-                    .shadow(if(unlocked||done)12.dp else 2.dp,Medal,ambientColor=Violet,spotColor=Violet)
-                    .clip(Medal).background(Brush.verticalGradient(listOf(if(unlocked||done)Color(0xff4a176d) else Color(0xff231333),Ink)))
-                    .border((if(done||unlocked)1.9f else 1f).dp,outline,Medal)
-                    .clickable{open(item)},contentAlignment=Alignment.Center) {
-                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)){
-                        SkillPicture(item.id,Modifier.size((83*zoom).dp,(47*zoom).dp),image)
-                        Text(item.name,modifier=Modifier.width((96*zoom).dp),color=Color.White,fontSize=(12f*zoom).sp,
-                            lineHeight=(12*zoom).sp,textAlign=TextAlign.Center,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
-                            Icon(when{done->Icons.Outlined.CheckCircle;unlocked->Icons.Outlined.RadioButtonUnchecked;else->Icons.Outlined.Lock},null,
-                                Modifier.size((10*zoom).dp),tint=tone)
-                            Text(words(status),color=tone,fontSize=(10.5f*zoom).sp,lineHeight=(12*zoom).sp)
-                        }
-                    }
-                }
+        }
+        Box(Modifier.fillMaxSize().padding(bottom=48.dp).clipToBounds().pointerInput(view) {
+            detectTransformGestures { centroid, pan, scale, _ -> view.move(centroid,pan,scale) }
+        }) {
+            MapLinks(view,links,active,pathIds,pulse.asState())
+            for (item in nearby) key(item.id) {
+                SkillTile(item, layout.getValue(item.id).anchor, view, image,
+                    mastered(item.id), item.id in available, item.id==goal, item.id in pathIds, open)
             }
         }
         if(overview && layout.isNotEmpty()){
@@ -296,7 +222,7 @@ internal fun SkillMap(
                 .pointerInput(layout){
                     detectTapGestures{pt->
                         overview=false
-                        focusOn(layout.values.minByOrNull {slot->
+                        view.focusOn(layout.values.minByOrNull {slot->
                             val x=(.5f+.40f*slot.column/span.coerceAtLeast(1f))*size.width
                             val y=(.06f+.88f*slot.row/last.coerceAtLeast(1))*size.height
                             (pt-Offset(x,y)).getDistanceSquared()
@@ -309,8 +235,8 @@ internal fun SkillMap(
                     layout[link]?.let{drawLine(Edge,mini(it),mini(layout.getValue(id)),density)}
                 }}
                 layout.forEach{(id,slot)->
-                    val point=center(slot)
-                    drawCircle(when{goal==id->gold;mastered(id)->green;id in available->violet;else->Mist},
+                    val point=view.project(slot.anchor)
+                    drawCircle(when{goal==id->gold;mastered(id)->green;id in available->Color(0xffcf98ff);else->Mist},
                         density*if(goal==id)2.4f else 1.2f,mini(slot))
                     if(point.x in 0f..w && point.y in 0f..h)drawCircle(Color.White,density*2.7f,mini(slot),style=Stroke(density*.55f))
                 }
@@ -327,9 +253,64 @@ internal fun SkillMap(
         Row(Modifier.align(Alignment.BottomEnd).padding(bottom=4.dp).background(Color(0xfa1b1227),RoundedCornerShape(10.dp))
             .border(1.dp,Edge,RoundedCornerShape(10.dp))) {
             IconButton({overview=!overview},Modifier.size(42.dp)){Icon(Icons.Outlined.Map,"Minimap",tint=if(overview)gold else Lilac)}
-            IconButton({move(Offset(w/2,h/2),Offset.Zero,1.22f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Add,"Zoom in")}
-            IconButton({move(Offset(w/2,h/2),Offset.Zero,.82f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Remove,"Zoom out")}
-            IconButton({focusOn(goal?.let{layout[it]})},Modifier.size(42.dp)){Icon(Icons.Outlined.CenterFocusStrong,"Reset view")}
+            IconButton({view.move(Offset(w/2,h/2),Offset.Zero,1.22f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Add,"Zoom in")}
+            IconButton({view.move(Offset(w/2,h/2),Offset.Zero,.82f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Remove,"Zoom out")}
+            IconButton({view.focusOn(goal?.let{layout[it]})},Modifier.size(42.dp)){Icon(Icons.Outlined.CenterFocusStrong,"Reset view")}
+        }
+    }
+}
+
+@Composable
+private fun SkillTile(
+    item: Exercise, anchor: Offset, viewport: MapViewport, image: ImageBitmap?,
+    done: Boolean, unlocked: Boolean, goal: Boolean, onPath: Boolean, open: (Exercise) -> Unit
+) {
+    val tone = when {
+        done -> Color(0xff69e6ba)
+        unlocked -> Color(0xffcf98ff)
+        else -> Color(0xff9588ac)
+    }
+    val status = when {
+        goal && !done -> "Goal"
+        done -> "Mastered"
+        unlocked -> "Available"
+        else -> "Locked"
+    }
+    val lit = done || unlocked
+    val outline = when {
+        onPath -> Color(0xffffd181)
+        lit -> Color(0xffcd6bff)
+        else -> Color(0xffad81d4)
+    }
+    val ink = Ink
+    val fill = remember(lit,ink) {
+        Brush.verticalGradient(listOf(if(lit) Color(0xff4a176d) else Color(0xff231333), ink))
+    }
+    Box(Modifier.requiredSize(108.dp,122.dp)
+        .graphicsLayer {
+            val pos = viewport.project(anchor)
+            // Default scale pivot is the tile centre, 7 dp below the graph anchor.
+            translationX = pos.x - size.width * .5f
+            translationY = pos.y + 7f * viewport.step - size.height * .5f
+            scaleX = viewport.zoom
+            scaleY = viewport.zoom
+        }
+        .then(if(lit) Modifier.shadow(10.dp, Medal, ambientColor=Violet, spotColor=Violet) else Modifier)
+        .background(fill, Medal)
+        .border(if(lit) 1.9.dp else 1.dp, outline, Medal)
+        .clickable { open(item) },contentAlignment=Alignment.Center) {
+        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)) {
+            SkillPicture(item.id,Modifier.size(83.dp,47.dp),image)
+            Text(item.name,modifier=Modifier.width(96.dp),color=Color.White,fontSize=12.sp,
+                lineHeight=12.sp,textAlign=TextAlign.Center,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+                Icon(when {
+                    done -> Icons.Outlined.CheckCircle
+                    unlocked -> Icons.Outlined.RadioButtonUnchecked
+                    else -> Icons.Outlined.Lock
+                },null,Modifier.size(10.dp),tint=tone)
+                Text(words(status),color=tone,fontSize=10.5.sp,lineHeight=12.sp)
+            }
         }
     }
 }
@@ -339,13 +320,13 @@ internal val Medal=androidx.compose.foundation.shape.GenericShape {s,_->
     val h=s.height
     moveTo(w*.50f,0f)
     lineTo(w*.95f,h*.14f)
-    quadraticBezierTo(w,h*.16f,w,h*.21f)
+    quadraticTo(w,h*.16f,w,h*.21f)
     lineTo(w,h*.79f)
-    quadraticBezierTo(w,h*.84f,w*.95f,h*.86f)
+    quadraticTo(w,h*.84f,w*.95f,h*.86f)
     lineTo(w*.50f,h)
     lineTo(w*.05f,h*.86f)
-    quadraticBezierTo(0f,h*.84f,0f,h*.79f)
+    quadraticTo(0f,h*.84f,0f,h*.79f)
     lineTo(0f,h*.21f)
-    quadraticBezierTo(0f,h*.16f,w*.05f,h*.14f)
+    quadraticTo(0f,h*.16f,w*.05f,h*.14f)
     close()
 }
