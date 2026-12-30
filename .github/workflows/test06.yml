@@ -1,0 +1,84 @@
+name: Check mobile screens
+on:
+  push:
+    branches: [ qa/0.6-upgrade ]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start clean Android device
+        shell: bash
+        run: |
+          set -e
+          mkdir snapshots
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sudo setfacl -m u:"$USER":rw /dev/kvm
+          for i in 1 2 3; do sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" >/dev/null && break; sleep 4; done
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --name test --package "system-images;android-34;google_apis;x86_64" --device pixel_5 <<< no
+          if [[ ! -f "$ANDROID_AVD_HOME/test.ini" ]]; then
+            avdpath=$(find "$HOME" -name "test.ini" -type f -print -quit)
+            test -n "$avdpath"
+            export ANDROID_AVD_HOME="$(dirname "$avdpath")"
+          fi
+          emulator -list-avds
+          emulator -avd test -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics -camera-back emulated -camera-front emulated > /tmp/avd.log 2>&1 &
+          pid=$!
+          sleep 6
+          for i in {1..75}; do
+            if ! kill -0 "$pid" 2>/dev/null; then tail -40 /tmp/avd.log; exit 1; fi
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then break; fi
+            sleep 2
+          done
+          adb shell getprop sys.boot_completed || { tail /tmp/avd.log; exit 1; }
+          adb shell wm size 1080x2160
+          adb shell wm density 440
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+      - name: Wait for verified artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..110}; do
+            result=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/52736574473 --jq .conclusion)
+            if [[ "$result" == success ]]; then exit 0; fi
+            if [[ "$result" == failure ]]; then exit 1; fi
+            sleep 5
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: CalisthenicsPath-debug-apk
+          run-id: 52736574473
+          github-token: ${{ github.token }}
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: CalisthenicsPath-debug-apk
+          run-id: 52663264298
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Exercise all screens
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell am force-stop com.google.android.apps.nexuslauncher || true
+          adb install previous/app-debug.apk
+          adb shell pm grant com.example.calisthenicsprogress android.permission.CAMERA
+          adb shell am start -W -n com.example.calisthenicsprogress/.MainActivity
+          python3 scripts/check_screens.py || { adb logcat -d -b crash | tail -75; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Screens
+          path: snapshots/
+          retention-days: 3
