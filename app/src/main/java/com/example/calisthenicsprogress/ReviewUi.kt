@@ -44,7 +44,7 @@ internal fun SkillSearch(items:List<Exercise>,progress:Map<String,UserProgress>,
     }
     AlertDialog(onDismissRequest=dismiss,title={Text("Skills  ·  ${rows.size}")},text={
         Column {
-            OutlinedTextField(query,{query=it},singleLine=true,label={Text("Search skills")})
+            OutlinedTextField(query,{query=it},singleLine=true,label={Text(words("Search skills"))})
             listOf(listOf("All","Available","Locked","Mastered","AI"),listOf("All","Beginner","Intermediate","Advanced","Elite")).forEachIndexed{i,options->
                 Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                     options.forEach{v->FilterChip((if(i==0)state else level)==v,{if(i==0)state=v else level=v},{Label(v,size=12)})}
@@ -62,7 +62,7 @@ internal fun SkillSearch(items:List<Exercise>,progress:Map<String,UserProgress>,
                 }
             }
         }
-    },confirmButton={TextButton(dismiss){Text("Close")}})
+    },confirmButton={TextButton(dismiss){Text(words("Close"))}})
 }
 
 @Composable

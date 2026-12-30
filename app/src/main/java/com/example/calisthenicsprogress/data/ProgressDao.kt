@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProgressDao {
+    @Query("DELETE FROM exercise_result_history WHERE id=:key AND id LIKE 'import-ai06-%'")
+    suspend fun deleteImportedDuplicate(key:String)
+
     @Query("UPDATE account_progress SET displayName=:name WHERE id='default'")
     suspend fun rename(name:String)
 

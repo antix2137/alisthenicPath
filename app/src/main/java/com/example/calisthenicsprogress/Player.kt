@@ -122,9 +122,12 @@ internal fun Identity(account:AccountProgressEntity?,exercises:List<Exercise>,pr
             }
             Emblem(rank,Modifier.size(52.dp))
         }
+        val level=ProgressionRules.levelState(account?.totalXp?:0)
+        Label("Level ${level.level}   ·   ${level.totalXp} XP",size=13,color=Lilac)
+        Meter(level.progress)
         DashTitle(Icons.Outlined.Edit,"Edit profile","Rank ${ranks[rank]}"){editing=!editing}
         if(editing){
-            OutlinedTextField(name,{name=it.take(24)},singleLine=true,label={Text("Name")})
+            OutlinedTextField(name,{name=it.take(24)},singleLine=true,label={Text(words("Name"))})
             Action("Save",Modifier.fillMaxWidth(),enabled=name.isNotBlank()){
                 scope.launch{AppDatabase.get(c).progressDao().rename(name.trim());editing=false}
             }

@@ -44,4 +44,23 @@ class CloudSaveTest {
         assertTrue(runCatching { CloudSave.unpack(byteArrayOf(1, 2)) }.isFailure)
         assertTrue(runCatching { first.merge(first.copy(events = listOf(XpEventEntity("x", -1, "bad")))) }.isFailure)
     }
+
+    @Test fun importingTheSameResultDoesNotDoubleHistoryOrXp(){
+        val live=ExerciseResultEntity("ai06-abc","push_001","Wall Push-up","Push",10,10,1L,true)
+        val a=first.copy(results=listOf(live))
+        val b=first.copy(results=listOf(live.copy(id="import-"+live.id)))
+        assertEquals(a.merge(b),b.merge(a))
+        assertEquals(listOf(live),a.merge(b).results)
+        assertEquals(first.totalXp(),a.merge(b).totalXp())
+    }
+
+    @Test fun twoDevicesTrainingOfflineAndRestoringConverge(){
+        val a=first.copy(events=first.events+XpEventEntity("workout:a:complete",20,"Workout","a",7))
+        val b=first.copy(events=first.events+XpEventEntity("workout:b:complete",20,"Workout","b",9))
+        val server=CloudSave.unpack(a.pack()).merge(CloudSave.unpack(b.pack()))
+        val restored=CloudSave.unpack(server.pack())
+        assertEquals(90,restored.totalXp())
+        assertEquals(restored,b.merge(restored))
+        assertEquals(restored,a.merge(restored))
+    }
 }

@@ -60,23 +60,23 @@ internal fun CloudPanel(expanded:Boolean,toggle:()->Unit) {
         if(connected && !synced && !expanded)Label(message,size=12,color=Mist)
         if(expanded || busy || error.isNotEmpty()) {
             when {
-                !cloud.configured -> Text("Local only • Firebase is not configured in this build.")
+                !cloud.configured -> Text(words("Local only • Firebase is not configured in this build."))
                 !connected -> {
-                    Text("Optional. Signing in merges this device’s training history, skills, XP and achievements with your Google-linked save and enables automatic sync. No videos are uploaded.")
-                    Text("Local progress stays on this device after sign-out. Use only your own device and account.")
+                    Text(words("Optional. Signing in merges this device’s training history, skills, XP and achievements with your Google-linked save and enables automatic sync. No videos are uploaded."))
+                    Text(words("Local progress stays on this device after sign-out. Use only your own device and account."))
                     Button(enabled = !busy, onClick = { perform { cloud.connect(it) } }) {
-                        Text("Sign in with Google")
+                        Text(words("Sign in with Google"))
                     }
                 }
                 else -> {
                     Text(message)
                     if (last > 0) Text("Last sync • " + DateFormat.getDateTimeInstance().format(Date(last)))
-                    Button(enabled = !busy, onClick = { cloud.queue() }) { Text("Sync now") }
+                    Button(enabled = !busy, onClick = { cloud.queue() }) { Text(words("Sync now")) }
                     TextButton(enabled = !busy, onClick = { perform { cloud.disconnect(it, false) } }) {
-                        Text("Sign out • keep local progress")
+                        Text(words("Sign out • keep local progress"))
                     }
                     TextButton(enabled = !busy, onClick = { confirm = true }) {
-                        Text("Delete cloud account and save", color = MaterialTheme.colorScheme.error)
+                        Text(words("Delete cloud account and save"), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -86,13 +86,13 @@ internal fun CloudPanel(expanded:Boolean,toggle:()->Unit) {
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        title = { Text("Delete cloud save?") },
-        text = { Text("This permanently removes the app account and synced progress. Your Google account and local progress stay intact. Confirm with Google to continue.") },
+        title = { Text(words("Delete cloud save?")) },
+        text = { Text(words("This permanently removes the app account and synced progress. Your Google account and local progress stay intact. Confirm with Google to continue.")) },
         confirmButton = { TextButton(onClick = {
             confirm = false
             perform { cloud.disconnect(it, true) }
-        }) { Text("Delete permanently") } },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
+        }) { Text(words("Delete permanently")) } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text(words("Cancel")) } }
     )
 }
 

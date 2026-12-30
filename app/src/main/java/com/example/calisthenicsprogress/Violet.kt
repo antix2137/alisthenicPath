@@ -54,7 +54,7 @@ internal fun Pane(modifier: Modifier=Modifier, pad:Int=13, body:@Composable Colu
 @Composable
 internal fun Label(value:String, modifier:Modifier=Modifier, size:Int=14, color:Color=Color.White,
                    heavy:Boolean=false, center:Boolean=false, lines:Int=Int.MAX_VALUE) {
-    Text(value,modifier,color=color,fontSize=size.sp,lineHeight=(size+4).sp,
+    Text(words(value),modifier,color=color,fontSize=size.sp,lineHeight=(size+4).sp,
         fontWeight=if(heavy) FontWeight.Bold else FontWeight.Medium,
         textAlign=if(center) TextAlign.Center else TextAlign.Start, maxLines=lines,overflow=TextOverflow.Ellipsis)
 }
@@ -162,9 +162,9 @@ internal fun Top(route:String,go:(String)->Unit) {
         if(route=="Home") IconButton({go("Progress")}) {Icon(Icons.Outlined.CalendarToday,"Activity",Modifier.size(21.dp))}
         if(route=="AI Form") IconButton({info=true}) {Icon(Icons.Outlined.Info,"Analysis and privacy")}
     }
-    if(info) AlertDialog(onDismissRequest={info=false},title={Text("AI Form")},
-        text={Text("Choose a skill and follow its camera view. Only qualifying measurements on unlocked skills count. Estimates can be wrong. The camera cannot confirm equipment contact or muscle activation. Video stays on this device. Pose tracking can miss movement in low light or when joints are hidden. Feedback is an estimate. Stop if anything hurts.")},
-        confirmButton={TextButton({info=false}){Text("Close")}})
+    if(info) AlertDialog(onDismissRequest={info=false},title={Text(words("AI Form"))},
+        text={Text(words("Choose a skill and follow its camera view. Only qualifying measurements on unlocked skills count. Estimates can be wrong. The camera cannot confirm equipment contact or muscle activation. Video stays on this device. Pose tracking can miss movement in low light or when joints are hidden. Feedback is an estimate. Stop if anything hurts."))},
+        confirmButton={TextButton({info=false}){Text(words("Close"))}})
 }
 
 @Composable

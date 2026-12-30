@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 · signed test build
+
+- Full Planche launcher, dark launch screen, skill search, optional minimap, goal focus and muscle view.
+- AI-only new mastery on 50 movement profiles with per-side checks, local reviews and video overlay. Existing achievements remain.
+- New training planner, equipment filters, workout swaps, recovery calendar, reminders and widget.
+- Player ranks, avatar, profile settings, activity heatmap, records and shareable monthly summaries.
+- Optional Google cloud save and portable training backup. Added Room migration 6 to 7 for local analysis history.
+- Skips version 0.5. Social features, watches, Health Connect, 125-profile coverage and measured accuracy are deferred.
+
 ## 0.3.0
 
 ### Added

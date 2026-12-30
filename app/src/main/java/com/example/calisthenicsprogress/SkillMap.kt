@@ -169,8 +169,12 @@ internal fun SkillMap(
         if(goal!=null)visit(goal)
         seen
     }
-    val pulse=if(Style.motion)rememberInfiniteTransition(label="flow").animateFloat(0f,1f,
-        infiniteRepeatable(tween(1900,easing=LinearEasing)),label="path") else remember{mutableFloatStateOf(0f)}
+    val pulse=remember{Animatable(0f)}
+    LaunchedEffect(goal,available,Style.motion){
+        pulse.snapTo(0f)
+        if(Style.motion) pulse.animateTo(1f, tween(1700,easing=LinearEasing))
+    }
+    var overview by remember{mutableStateOf(false)}
     val gold=Color(0xffffd181)
     val image = sheet()
     val density = LocalDensity.current.density
@@ -219,6 +223,7 @@ internal fun SkillMap(
                         val direction=if(target.column>parent.column)1 else -1
                         val start=center(parent)+if(horizontal)Offset(direction*54*step,7*step) else Offset(0f,68*step)
                         val end=center(target)+if(horizontal)Offset(-direction*54*step,7*step) else Offset(0f,-54*step)
+                        if(maxOf(start.y,end.y)<-42*step || minOf(start.y,end.y)>h+42*step)continue
                         val mid = (start.y+end.y)/2
                         val line = Path().apply {
                             moveTo(start.x,start.y)
@@ -279,17 +284,18 @@ internal fun SkillMap(
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
                             Icon(when{done->Icons.Outlined.CheckCircle;unlocked->Icons.Outlined.RadioButtonUnchecked;else->Icons.Outlined.Lock},null,
                                 Modifier.size((10*zoom).dp),tint=tone)
-                            Text(status,color=tone,fontSize=(10.5f*zoom).sp,lineHeight=(12*zoom).sp)
+                            Text(words(status),color=tone,fontSize=(10.5f*zoom).sp,lineHeight=(12*zoom).sp)
                         }
                     }
                 }
             }
         }
-        if(layout.isNotEmpty()){
-            Canvas(Modifier.align(Alignment.TopEnd).padding(top=5.dp).size(48.dp,94.dp)
+        if(overview && layout.isNotEmpty()){
+            Canvas(Modifier.align(Alignment.TopEnd).padding(top=5.dp).size(96.dp,210.dp)
                 .background(Ink.copy(alpha=.85f),RoundedCornerShape(8.dp))
                 .pointerInput(layout){
                     detectTapGestures{pt->
+                        overview=false
                         focusOn(layout.values.minByOrNull {slot->
                             val x=(.5f+.40f*slot.column/span.coerceAtLeast(1f))*size.width
                             val y=(.06f+.88f*slot.row/last.coerceAtLeast(1))*size.height
@@ -310,7 +316,7 @@ internal fun SkillMap(
                 }
             }
         }
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end=130.dp).height(48.dp),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end=174.dp).height(48.dp),verticalAlignment=Alignment.CenterVertically){
             if(goal!=null){
                 TextButton(onClick={items.find{it.id==goal}?.let(open)}){
                     Icon(Icons.Outlined.Flag,null,tint=gold,modifier=Modifier.size(16.dp))
@@ -320,6 +326,7 @@ internal fun SkillMap(
         }
         Row(Modifier.align(Alignment.BottomEnd).padding(bottom=4.dp).background(Color(0xfa1b1227),RoundedCornerShape(10.dp))
             .border(1.dp,Edge,RoundedCornerShape(10.dp))) {
+            IconButton({overview=!overview},Modifier.size(42.dp)){Icon(Icons.Outlined.Map,"Minimap",tint=if(overview)gold else Lilac)}
             IconButton({move(Offset(w/2,h/2),Offset.Zero,1.22f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Add,"Zoom in")}
             IconButton({move(Offset(w/2,h/2),Offset.Zero,.82f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Remove,"Zoom out")}
             IconButton({focusOn(goal?.let{layout[it]})},Modifier.size(42.dp)){Icon(Icons.Outlined.CenterFocusStrong,"Reset view")}
