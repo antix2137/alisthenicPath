@@ -10,8 +10,8 @@ def tap(label,click=True):
         try:
             adb('shell','uiautomator','dump','/sdcard/window.xml')
             root=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
-            if any("Pixel Launcher isn't responding" in e.get("text","") for e in root.iter("node")):
-                adb('shell','input','keyevent','4')
+            if any("Pixel Launcher" in e.get("text","") for e in root.iter("node")):
+                adb("shell","input","tap","345","1095")
                 time.sleep(2)
                 continue
             for element in root.iter('node'):

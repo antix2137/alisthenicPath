@@ -71,6 +71,7 @@ jobs:
       - name: Exercise all screens
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell am force-stop com.google.android.apps.nexuslauncher || true
           adb install previous/app-debug.apk
           adb shell pm grant com.example.calisthenicsprogress android.permission.CAMERA
           adb shell am start -W -n com.example.calisthenicsprogress/.MainActivity
