@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/open"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="#10091e"
+    android:padding="10dp" android:gravity="center_vertical">
+    <ImageView android:layout_width="58dp" android:layout_height="58dp" android:src="@drawable/full_planche" android:contentDescription="CalisthenicsPath"/>
+    <LinearLayout android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp">
+        <TextView android:id="@+id/today" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#deabff" android:textSize="14sp" android:maxLines="1"/>
+        <TextView android:id="@+id/stats" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#ffffff" android:textStyle="bold" android:textSize="15sp"/>
+    </LinearLayout>
+</LinearLayout>

@@ -32,12 +32,12 @@ object VideoPoseAnalyzer {
             val tracker=Motion(check)
             val analyses = sampleTimes.mapNotNull { timeMs ->
                 ensureActive()
-                val bitmap = if(android.os.Build.VERSION.SDK_INT>=27) retriever.getScaledFrameAtTime(
+                val bitmap = (if(android.os.Build.VERSION.SDK_INT>=27) retriever.getScaledFrameAtTime(
                     timeMs * 1000L,MediaMetadataRetriever.OPTION_CLOSEST,720,720
                 ) else retriever.getFrameAtTime(
                     timeMs * 1_000L,
                     MediaMetadataRetriever.OPTION_CLOSEST
-                ) ?: return@mapNotNull null
+                )) ?: return@mapNotNull null
                 try {
                     val image = InputImage.fromBitmap(bitmap, 0)
                     val pose = Tasks.await(detector.process(image))

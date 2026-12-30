@@ -125,12 +125,12 @@ object WorkoutGenerator {
     }
 
     fun estimateExerciseMinutes(skill: SkillDefinition): Int = when (skill.targetUnit.lowercase()) {
-        "seconds", "second", "sec", "hold_seconds" -> 3
+        "seconds_per_side", "seconds_per_leg", "seconds", "second", "sec", "hold_seconds" -> 3
         else -> 4
     }
 
     fun starterWorkLabel(unit: String): String = when (unit.lowercase()) {
-        "seconds", "second", "sec", "hold_seconds" -> "2 sets · 10–20 sec, comfortable hold"
+        "seconds_per_side", "seconds_per_leg", "seconds", "second", "sec", "hold_seconds" -> "2 sets · 10–20 sec, comfortable hold"
         "per_leg", "per_side" -> "2 sets · 4–6 controlled reps per side"
         else -> "2 sets · 5–8 comfortable reps"
     }

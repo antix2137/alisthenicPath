@@ -178,6 +178,15 @@ private fun CalisthenicsApp(dao: ProgressDao,session:SessionState) {
         }
     }
 
+    LaunchedEffect(session.until,session.paused){
+        TrainingAlarm.rest(context,if(session.paused>0 || session.left()==0)0L else session.until)
+    }
+    LaunchedEffect(accountProgress,progress,workoutSessions){
+        if(accountProgress!=null){
+            context.prefs().edit().putString("widget","Lv ${accountProgress?.level} · ${accountProgress?.totalXp} XP · ${progress.count{isDone(it)}} / 125").apply()
+            PathWidget.refresh(context)
+        }
+    }
     val formPrefs=remember{context.getSharedPreferences("ui_prefs",0)}
     var formId by androidx.compose.runtime.saveable.rememberSaveable {
         mutableStateOf(formPrefs.getString("form_id",null)?.takeIf{it in Checks.all}?:"push_004")
@@ -251,11 +260,11 @@ private fun SkillsScreen(
     verified:Set<String>,
     checkSkill:(String)->Unit
 ) {
+    var selectedDetail by remember { mutableStateOf<Exercise?>(null) }
     var searching by remember { mutableStateOf(false) }
     if(searching) SkillSearch(exercises,progressById,unlockedIds={ ex ->
         SkillUnlockEngine.isUnlocked(ex.toSkillDefinition(), progressById.mapValues{it.value.toSkillProgress()})
     },dismiss={searching=false}){ onTreeSelected(it.tree);selectedDetail=it;searching=false }
-    var selectedDetail by remember { mutableStateOf<Exercise?>(null) }
     val definitions = remember(exercises) { exercises.map { it.toSkillDefinition() } }
     val progressModels = remember(progressById) { progressById.mapValues { it.value.toSkillProgress() } }
     val unlockedIds = remember(definitions, progressModels) {
@@ -513,20 +522,49 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
         do { seconds=session.left();if(seconds>0 && session.paused==0) delay(200) } while(seconds>0 && session.paused==0)
     }
 
+    val unlocked=remember(exercises,progress){
+        SkillUnlockEngine.unlockedSkills(exercises.map{it.toSkillDefinition()},progress.mapValues{it.value.toSkillProgress()}).map{it.id}.toSet()
+    }
+    var gear by remember(exercises){mutableStateOf(prefs.getStringSet("gear",null)?.toSet()?:exercises.filter{it.autoWorkoutEligible && !matchesGear(it,emptySet())}.map{it.equipment}.toSet())}
+    var goal by remember{mutableStateOf("")}
+    var rest by remember{mutableIntStateOf(prefs.getInt("rest",75))}
+    var summary by remember{mutableStateOf<String?>(null)}
+    var replace by remember{mutableStateOf(false)}
+    var favorite by remember(generated){mutableStateOf(false)}
+    fun start(plan:GeneratedWorkout){
+        if(plan.exercises.any{block->!block.skillId.startsWith("custom-") &&
+            (block.skillId !in unlocked || exercises.none{it.id==block.skillId && matchesGear(it,gear)})}){
+            generationError="Check equipment and unlocked skills";return
+        }
+        session.reset()
+        session.generated=plan
+        session.startedAt=System.currentTimeMillis()
+        generationError=null
+    }
+    summary?.let{result->
+        AlertDialog(onDismissRequest={summary=null},icon={Icon(Icons.Outlined.EmojiEvents,null,Modifier.size(58.dp),tint=Lilac)},
+            title={Text("Workout saved")},text={Label(result,size=18,heavy=true,center=true)},
+            confirmButton={TextButton({summary=null}){Text("Close")}})
+    }
     fun buildPlan() {
         val selectedCategories = selectedTrees.mapNotNull { tree ->
             runCatching { SkillCategory.valueOf(tree.uppercase()) }.getOrNull()
         }.toSet()
-        val definitions = exercises.map { it.toSkillDefinition() }
+        val candidates=exercises.filter{matchesGear(it,gear)}
+        val targetIds=targets(goal,exercises,unlocked)
+        val definitions=candidates.filter{goal.isEmpty() || it.id in targetIds}.map{it.toSkillDefinition()}
+        val difficulty=if(goal.isNotBlank() || history.take(3).count{it.completedFully}>=2 ||
+            definitions.none{it.id in unlocked && it.category in selectedCategories && it.autoWorkoutEligible && it.difficulty==SkillDifficulty.BEGINNER})
+            SkillDifficulty.INTERMEDIATE else SkillDifficulty.BEGINNER
         val progressModels = progress.mapValues { (_, value) -> value.toSkillProgress() }
         val unlockedIds = SkillUnlockEngine.unlockedSkills(definitions, progressModels).map { it.id }.toSet()
         val result = runCatching {
             WorkoutGenerator.generate(
                 request = WorkoutRequest(
                     durationMinutes = minutes.coerceIn(10, 60),
-                    focus = selectedCategories,
+                    focus = if(goal.isBlank())selectedCategories else SkillCategory.entries.toSet(),
                     unlockedSkillIds = unlockedIds,
-                    preferredDifficulty = SkillDifficulty.INTERMEDIATE
+                    preferredDifficulty = difficulty
                 ),
                 catalogue = definitions,
                 progress = progress.mapValues { (id, value) ->
@@ -536,7 +574,7 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
             )
         }
         session.reset()
-        session.generated=result.getOrNull()
+        result.getOrNull()?.let{plan->start(plan.copy(exercises=plan.exercises.map{it.copy(restSeconds=rest)}))}
         generationError=result.exceptionOrNull()?.message
         session.startedAt=System.currentTimeMillis()
     }
@@ -551,6 +589,8 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                 Choices(listOf(10,15,20,30,45,60).map{"$it"},{it==minutes.toString()}){minutes=it.toInt()}
             }
             Action("Build my workout",Modifier.fillMaxWidth(),Icons.Outlined.PlayArrow,enabled=selectedTrees.isNotEmpty(),click=::buildPlan)
+            Planner(prefs,history,exercises,unlocked,gear,{gear=it;prefs.edit().putStringSet("gear",it).apply()},
+                goal,{goal=it},rest,{rest=it;prefs.edit().putInt("rest",it).apply()},::start)
             generationError?.let{Label(it,color=Ember)}
             Label("Uses unlocked beginner and intermediate skills only.",size=13,color=Mist)
             if(history.isNotEmpty()) Pane{
@@ -585,6 +625,7 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
                     Box(Modifier.weight(1.35f).height(160.dp).background(Brush.radialGradient(listOf(Color(0xff441276),Color.Transparent))),contentAlignment=Alignment.Center){
                         if(item.skillId=="push_004") Image(painterResource(R.drawable.pushup),null,Modifier.fillMaxWidth())
+                        else if(item.skillId.startsWith("custom-"))Icon(Icons.Outlined.FitnessCenter,null,Modifier.size(68.dp),tint=Lilac)
                         else SkillPicture(item.skillId,Modifier.fillMaxWidth().height(145.dp))
                     }
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -630,6 +671,27 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                 Meter(ratio(completedSets.values.sum(),list.sumOf{it.sets}))
                 Label("Warm-up ${workout.warmUpMinutes} min   ·   Cool-down ${workout.coolDownMinutes} min",size=12,color=Mist)
             }
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                Action(if(favorite)"Saved" else "Favorite",Modifier.weight(1f),Icons.Outlined.FavoriteBorder,primary=false,enabled=!favorite){
+                    val all=routines(prefs)
+                    val plan=Routine("${workout.title} #${all.size+1}",list.map{it.block()})
+                    prefs.edit().putString("plans",kotlinx.serialization.json.Json.encodeToString(kotlinx.serialization.builtins.ListSerializer(Routine.serializer()),all+plan)).apply()
+                    favorite=true
+                }
+                Action("Replace",Modifier.weight(1f),Icons.Outlined.SwapHoriz,primary=false,enabled=done==0 && seconds==0){replace=true}
+            }
+            if(replace) AlertDialog(onDismissRequest={replace=false},title={Text("Replace")},text={
+                val choices=exercises.filter{ex->ex.id in unlocked && matchesGear(ex,gear) && list.none{it.skillId==ex.id}}
+                if(choices.isEmpty())Label("No alternative")
+                else LazyColumn(Modifier.heightIn(max=300.dp)){
+                    items(choices){ex->TextButton({
+                        val updated=list.toMutableList()
+                        updated[index]=ex.asBlock(rest)
+                        session.generated=workout.copy(exercises=updated,plannedDurationMinutes=5+updated.sumOf{it.estimatedMinutes})
+                        replace=false
+                    }){Text(ex.name)}}
+                }
+            },confirmButton={TextButton({replace=false}){Text("Cancel")}})
             fun save(){
                 if(saving)return
                 saving=true
@@ -639,6 +701,7 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                         dao.saveWorkoutSession(WorkoutSessionEntity(workout.id,workout.title,session.startedAt,System.currentTimeMillis(),
                             workout.plannedDurationMinutes,completedIds.joinToString(","),allSetsDone))
                         if(allSetsDone)progressionRepository.awardWorkoutCompletion(workout.id)
+                        summary=(if(allSetsDone)"VICTORY  ·  +20 XP" else "Partial")+"\n${completedSets.values.sum()} sets  ·  ${timeLabel((System.currentTimeMillis()-session.startedAt)/1000)}"
                         session.reset()
                     } finally {saving=false}
                 }
