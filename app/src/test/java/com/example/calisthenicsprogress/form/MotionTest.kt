@@ -49,4 +49,67 @@ class MotionTest {
         m.update(leg(480,true),1f)
         assertEquals(1,m.update(leg(870,false),1f).repetitionCount)
     }
+    // Synthetic joint tracks test thresholds and state transitions, not real-world accuracy.
+    private fun sample(c:Check,t:Long,mid:Boolean):PoseFrame{
+        var s=pt(65,40);var h=pt(42,40);var k=pt(26,40);var a=pt(9,40)
+        var e=pt(65,55);var w=pt(65,70)
+        val m=c.move
+        when(m){
+            Move.PRESS,Move.PIKE,Move.NEGATIVE->{
+                if(mid)e=pt(48,55)
+                when(c.id){
+                    "push_001"->{h=pt(65,61);k=pt(65,73);a=pt(65,90);w=pt(95,40);e=pt(80,if(mid)56 else 40)}
+                    "push_002"->{h=pt(42,48);k=pt(26,55);a=pt(9,62)}
+                    "push_008"->a=pt(9,29)
+                    "push_009"->h=pt(42,17)
+                }
+            }
+            Move.TAP->if(mid)w=pt(76,40)
+            Move.HANG,Move.PULL,Move.SCAPULA,Move.LOWER,Move.ROW,Move.KNEE_UP,Move.LEG_UP,Move.L_HANG->{
+                if(m!=Move.ROW){h=pt(65,62);k=pt(65,77);a=pt(65,93)}
+                w=pt(65,10);e=pt(65,25)
+                if(mid && m==Move.SCAPULA)w=pt(65,15)
+                if((mid && m in listOf(Move.PULL,Move.ROW)) || (!mid && m==Move.LOWER))e=pt(46,25)
+                if(m==Move.L_HANG || (mid && m in listOf(Move.LEG_UP,Move.KNEE_UP))){
+                    k=pt(45,62);a=if(m==Move.KNEE_UP)pt(45,80) else pt(25,62)
+                }
+            }
+            Move.HOLLOW->{e=pt(75,35);w=pt(85,30);k=pt(28,33);a=pt(14,26)}
+            Move.PLANK->Unit
+            Move.TUCK,Move.V_TUCK->{h=pt(65,62);k=pt(47,60);a=pt(47,72)}
+            Move.LEG_RAISE,Move.CRUNCH,Move.CLIMBER->if(mid){k=pt(56,24);a=pt(70,8)}
+            Move.BIRD,Move.DEAD_BUG->if(!mid){k=pt(42,57);a=pt(25,58)}
+            Move.BRIDGE->{k=pt(23,if(mid)40 else 22);a=pt(14,60)}
+            else->{
+                val seated=if(m==Move.STEP)!mid else m==Move.SIT || (mid && m!=Move.CALF)
+                s=pt(40,20);h=pt(40,if(seated)55 else 40)
+                k=pt(if(seated)63 else 40,55);a=pt(if(seated)63 else 40,85)
+            }
+        }
+        val points=mutableMapOf(Joint.LEFT_SHOULDER to s,Joint.LEFT_ELBOW to e,Joint.LEFT_WRIST to w,Joint.LEFT_HIP to h,
+            Joint.LEFT_KNEE to k,Joint.LEFT_ANKLE to a, Joint.LEFT_HEEL to pt(40,if(mid)80 else 90),Joint.LEFT_TOE to pt(52,90))
+        if(m in listOf(Move.TAP,Move.BIRD,Move.DEAD_BUG,Move.CLIMBER,Move.LUNGE,Move.SINGLE,Move.BRIDGE,Move.CALF) || c.front){
+            points.putAll(mapOf(Joint.RIGHT_SHOULDER to pt(76,40),Joint.RIGHT_HIP to pt(56,40),
+                Joint.RIGHT_ELBOW to pt(76,57),Joint.RIGHT_WRIST to pt(76,70),
+                Joint.RIGHT_KNEE to pt(56,53),Joint.RIGHT_ANKLE to pt(37,52)))
+            if(m==Move.CLIMBER || m==Move.LUNGE){points[Joint.RIGHT_KNEE]=pt(37,40);points[Joint.RIGHT_ANKLE]=pt(18,40)}
+        }
+        return PoseFrame(points,t)
+    }
+    @Test fun allProfilesTrackAMatchingCycle(){
+        val failures=mutableListOf<String>()
+        for(c in Checks.all.values){
+            val tracker=Motion(c)
+            var result=tracker.update(sample(c,0,false),1f)
+            assertTrue(c.id,result.isUsable)
+            for(i in 1..6){
+                result=tracker.update(sample(c,i*250L,i in 2..4),1f)
+                assertTrue(c.id,result.isUsable)
+            }
+            if(c.hold){if(result.holdMs!=1500L) failures+=c.id}
+            else if(result.repetitionCount!=1) failures+=c.id
+        }
+        println("Cycle failures $failures")
+        assertTrue(failures.toString(),failures.isEmpty())
+    }
 }

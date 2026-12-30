@@ -2,7 +2,7 @@ import re, subprocess as sp, time, xml.etree.ElementTree as ET
 def adb(*args):
     return sp.check_output(['adb',*args],timeout=24)
 def shot(name):
-    time.sleep(1.2)
+    time.sleep(.65)
     open('snapshots/'+name+'.png','wb').write(adb('exec-out','screencap','-p'))
 def tap(label,click=True):
     print('Looking for',label,flush=True)
@@ -15,7 +15,7 @@ def tap(label,click=True):
                     a,b,c,d=map(int,re.findall(r'\d+',element.get('bounds')))
                     if c<=a or d<=b:continue
                     if click:adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
-                    time.sleep(.45)
+                    time.sleep(.30)
                     return
         except (ET.ParseError,sp.CalledProcessError):pass
         if label in ('I can do this','Save partial workout','Sign in with Google','Choose video','Build my workout','Complete set','Pause','Skip rest'):
@@ -39,6 +39,9 @@ shot('01-home')
 tap('Skills')
 tap('1 / 33 mastered',False)
 shot('02-map')
+tap('Knee Push-up')
+tap('Set as goal')
+shot('02-goal')
 tap('Zoom out')
 tap('Reset view')
 for branch in ["Pull","Core","Legs","Push"]:

@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in {1..50}; do
-            result=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/52661780098 --jq .conclusion)
+            result=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/52662121148 --jq .conclusion)
             if [[ "$result" == success ]]; then exit 0; fi
             if [[ "$result" == failure ]]; then exit 1; fi
             sleep 5
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: CalisthenicsPath-debug-apk
-          run-id: 52661780098
+          run-id: 52662121148
           github-token: ${{ github.token }}
           path: candidate
       - uses: actions/download-artifact@v4
