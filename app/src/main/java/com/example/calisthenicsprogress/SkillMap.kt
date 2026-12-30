@@ -1,6 +1,8 @@
 package com.example.calisthenicsprogress
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
@@ -167,6 +169,8 @@ internal fun SkillMap(
         if(goal!=null)visit(goal)
         seen
     }
+    val pulse=if(Style.motion)rememberInfiniteTransition(label="flow").animateFloat(0f,1f,
+        infiniteRepeatable(tween(1900,easing=LinearEasing)),label="path") else remember{mutableFloatStateOf(0f)}
     val gold=Color(0xffffd181)
     val image = sheet()
     val density = LocalDensity.current.density
@@ -190,6 +194,12 @@ internal fun SkillMap(
             offset = Offset(next.x.coerceIn(-xLimit,xLimit), next.y.coerceIn(-yLimit,0f))
             zoom = scale
         }
+        fun focusOn(slot:MapSlot?){
+            zoom=initialZoom
+            offset=Offset.Zero
+            if(slot!=null) move(Offset.Zero,Offset(-slot.column*124*density*zoom,h/2-(slot.row*156+62)*density*zoom),1f)
+        }
+        LaunchedEffect(goal,layout,w,h){focusOn(goal?.let{layout[it]})}
         val step = density * zoom
         fun center(slot: MapSlot) = offset + Offset(w/2 + slot.column * 124 * step, (slot.row * 156 + 62) * step)
         Box(Modifier.fillMaxSize().padding(bottom=48.dp).clipToBounds().pointerInput(layout,w,h) {
@@ -228,6 +238,10 @@ internal fun SkillMap(
                         drawPath(line,Violet.copy(alpha=.08f),style=Stroke(16*step))
                         drawPath(line,tone.copy(alpha=.23f),style=Stroke(7*step))
                         drawPath(line,tone,style=Stroke(2f*step))
+                        if(Style.motion && (child in pathIds || id in available)){
+                            drawPath(line,Color.White.copy(alpha=.83f),style=Stroke(2.4f*step,
+                                pathEffect=PathEffect.dashPathEffect(floatArrayOf(6*step,34*step),-40*step*pulse.value)))
+                        }
                         if(horizontal){
                             val m=(start+end)/2f
                             for(sign in listOf(1,-1))drawLine(tone,m+Offset(-direction*3*step,sign*4*step),m+Offset(direction*2*step,0f),2*step)
@@ -271,6 +285,31 @@ internal fun SkillMap(
                 }
             }
         }
+        if(layout.isNotEmpty()){
+            Canvas(Modifier.align(Alignment.TopEnd).padding(top=5.dp).size(48.dp,94.dp)
+                .background(Ink.copy(alpha=.85f),RoundedCornerShape(8.dp))
+                .pointerInput(layout){
+                    detectTapGestures{pt->
+                        focusOn(layout.values.minByOrNull {slot->
+                            val x=(.5f+.40f*slot.column/span.coerceAtLeast(1f))*size.width
+                            val y=(.06f+.88f*slot.row/last.coerceAtLeast(1))*size.height
+                            (pt-Offset(x,y)).getDistanceSquared()
+                        })
+                    }
+                }){
+                fun mini(slot:MapSlot)=Offset((.5f+.40f*slot.column/span.coerceAtLeast(1f))*size.width,
+                    (.06f+.88f*slot.row/last.coerceAtLeast(1))*size.height)
+                parents.forEach{(id,links)->links.forEach{link->
+                    layout[link]?.let{drawLine(Edge,mini(it),mini(layout.getValue(id)),density)}
+                }}
+                layout.forEach{(id,slot)->
+                    val point=center(slot)
+                    drawCircle(when{goal==id->gold;mastered(id)->green;id in available->violet;else->Mist},
+                        density*if(goal==id)2.4f else 1.2f,mini(slot))
+                    if(point.x in 0f..w && point.y in 0f..h)drawCircle(Color.White,density*2.7f,mini(slot),style=Stroke(density*.55f))
+                }
+            }
+        }
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end=130.dp).height(48.dp),verticalAlignment=Alignment.CenterVertically){
             if(goal!=null){
                 TextButton(onClick={items.find{it.id==goal}?.let(open)}){
@@ -283,7 +322,7 @@ internal fun SkillMap(
             .border(1.dp,Edge,RoundedCornerShape(10.dp))) {
             IconButton({move(Offset(w/2,h/2),Offset.Zero,1.22f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Add,"Zoom in")}
             IconButton({move(Offset(w/2,h/2),Offset.Zero,.82f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Remove,"Zoom out")}
-            IconButton({offset=Offset.Zero;zoom=initialZoom},Modifier.size(42.dp)){Icon(Icons.Outlined.CenterFocusStrong,"Reset view")}
+            IconButton({focusOn(goal?.let{layout[it]})},Modifier.size(42.dp)){Icon(Icons.Outlined.CenterFocusStrong,"Reset view")}
         }
     }
 }

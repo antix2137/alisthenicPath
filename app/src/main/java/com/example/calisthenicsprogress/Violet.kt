@@ -28,16 +28,16 @@ import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-internal val Ink = Color(0xff08060e)
-internal val Lilac = Color(0xffda9bff)
-internal val Violet = Color(0xffab46ff)
+internal val Ink get()=if(Style.black)Color.Black else Color(0xff08060e)
+internal val Lilac get()=if(Style.theme=="Violet") Color(0xffda9bff) else lerp(Violet,Color.White,.34f)
+internal val Violet get()= Style.tint
 internal val Mist = Color(0xffc7bed8)
 internal val Mint = Color(0xff66efae)
 internal val Edge = Color(0xff514364)
 internal val Ember = Color(0xffff8297)
-internal val Neon = Brush.linearGradient(listOf(Color(0xff8a30f2),Color(0xffbb39ff),Color(0xff750be0)))
-private val Tile = Brush.linearGradient(listOf(Color(0xff21182f),Color(0xff100c19),Color(0xff130f1f)))
-internal val palette = darkColorScheme(
+internal val Neon get()= if(Style.theme!="Violet") Brush.linearGradient(listOf(lerp(Violet,Color.Black,.48f),lerp(Violet,Color.Black,.26f))) else Brush.linearGradient(listOf(Color(0xff8a30f2),Color(0xffbb39ff),Color(0xff750be0)))
+private val Tile get()= if(Style.black)Brush.linearGradient(listOf(Color.Black,Color.Black)) else Brush.linearGradient(listOf(Color(0xff21182f),Color(0xff100c19),Color(0xff130f1f)))
+internal val palette get()= darkColorScheme(
     background=Ink, surface=Color(0xff100c19), onBackground=Color.White, onSurface=Color.White,
     surfaceVariant=Color(0xff21192f), onSurfaceVariant=Mist, primary=Lilac,
     primaryContainer=Color(0xff54118d), onPrimaryContainer=Color.White, secondary=Lilac,
@@ -163,7 +163,7 @@ internal fun Top(route:String,go:(String)->Unit) {
         if(route=="AI Form") IconButton({info=true}) {Icon(Icons.Outlined.Info,"Analysis and privacy")}
     }
     if(info) AlertDialog(onDismissRequest={info=false},title={Text("AI Form")},
-        text={Text("Choose a skill and follow its camera view. Counts estimate motion, not mastery. The camera cannot confirm equipment contact or muscle activation. Video stays on this device. Pose tracking can miss movement in low light or when joints are hidden. Feedback is an estimate. Stop if anything hurts.")},
+        text={Text("Choose a skill and follow its camera view. Only qualifying measurements on unlocked skills count. Estimates can be wrong. The camera cannot confirm equipment contact or muscle activation. Video stays on this device. Pose tracking can miss movement in low light or when joints are hidden. Feedback is an estimate. Stop if anything hurts.")},
         confirmButton={TextButton({info=false}){Text("Close")}})
 }
 
@@ -274,7 +274,7 @@ internal fun Paths(exercises:List<Exercise>,progress:Map<String,UserProgress>,op
             Pane(Modifier.weight(1f).clickable{open(tree)},pad=7){
                 SkillPicture(listOf("push_004","pull_007","core_004","legs_001")[i],Modifier.size(62.dp).align(Alignment.CenterHorizontally),sheet)
                 Label(tree,Modifier.fillMaxWidth(),14,heavy=true,center=true)
-                Label("$done / ${items.size}",Modifier.fillMaxWidth(),12,Mist,center=true)
+                Label("Lv ${done+1} · $done/${items.size}",Modifier.fillMaxWidth(),12,Mist,center=true)
                 Meter(ratio(done,items.size),6)
             }
         }

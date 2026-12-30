@@ -89,6 +89,7 @@ private val skillTrees = listOf("Push", "Pull", "Core", "Legs")
 class MainActivity : ComponentActivity() {
     private val session by viewModels<SessionState>()
     override fun onCreate(savedInstanceState: Bundle?) {
+        Style.load(this)
         setTheme(R.style.Night)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle=SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle=SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
@@ -103,6 +104,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun CalisthenicsApp(dao: ProgressDao,session:SessionState) {
+    Welcome()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val progressionRepository = remember(dao) { ProgressionRepository(AppDatabase.get(context), dao) }
@@ -204,15 +206,20 @@ private fun CalisthenicsApp(dao: ProgressDao,session:SessionState) {
         confirmButton={TextButton({selectedTab=leaveTo!!;leaveTo=null}){Text("Leave")}},
         dismissButton={TextButton({leaveTo=null}){Text("Stay")}})
     Scaffold(containerColor=Ink,bottomBar={Dock(selectedTab,::go)}) { padding ->
-        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xff160b24),Ink,Ink)))
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(if(Style.black)Ink else Color(0xff160b24),Ink,Ink)))
             .padding(padding).padding(horizontal=14.dp)) {
             Top(selectedTab,::go)
-            androidx.compose.animation.Crossfade(targetState=selectedTab,modifier=Modifier.weight(1f),label="Screen"){screen->
+            if(accountProgress!=null && exercises.isNotEmpty()){
+                val available=remember(exercises,progressById){SkillUnlockEngine.unlockedSkills(exercises.map{it.toSkillDefinition()},
+                    progressById.mapValues{it.value.toSkillProgress()}).map{it.id}.toSet()}
+                RewardBanner(accountProgress!!.totalXp,accountProgress!!.level,achievementUnlocks.map{it.achievementId}.toSet(),available)
+            }
+            androidx.compose.animation.Crossfade(targetState=selectedTab,animationSpec=androidx.compose.animation.core.tween(if(Style.motion)220 else 0),modifier=Modifier.weight(1f),label="Screen"){screen->
             when(screen){
                 "Home" -> HomeScreen(exercises,progressById,accountProgress,workoutSessions,session.generated!=null,::openTree){go("Workout")}
                 "Skills" -> SkillsScreen(exercises,progressById,selectedTree,{selectedTree=it},verified){selectCheck(it);go("AI Form")}
                 "Workout" -> WorkoutScreen(exercises,progressById,dao,progressionRepository,session)
-                "Progress" -> ProgressScreen(exercises,progressById,accountProgress,xpEvents,exerciseResults,workoutSessions)
+                "Progress" -> ProgressScreen(exercises,progressById,accountProgress,xpEvents,exerciseResults,workoutSessions,reviews)
                 "AI Form" -> AIFormScreen(exercises,formId,::selectCheck,reviews,::submit)
                 "Profile" -> ProfileScreen(exercises,progressById,accountProgress,achievementUnlocks,xpEvents,::openTree)
             }
@@ -238,6 +245,7 @@ private fun HomeScreen(exercises:List<Exercise>,progress:Map<String,UserProgress
             Bars(activityBars(history,"Week",today))
             if(days==0) Label("Your first saved workout will appear here.",size=12,color=Mist)
         }
+        Mission(history,start)
         Paths(exercises,progress,open)
         Pane{
             DashTitle(Icons.Outlined.Stars,"Completed skills","$done / ${exercises.size}   ·   ${Math.round(ratio(done,exercises.size)*100)}%")
@@ -724,7 +732,7 @@ private fun ProgressScreen(
     accountProgress: AccountProgressEntity?,
     xpEvents: List<XpEventEntity>,
     resultHistory: List<ExerciseResultEntity>,
-    workoutHistory: List<WorkoutSessionEntity>
+    workoutHistory: List<WorkoutSessionEntity>,reviews:List<Review>
 ) {
     val today=LocalDate.now()
     var selectedPeriod by remember{mutableStateOf("Week")}
@@ -814,6 +822,7 @@ private fun ProgressScreen(
                 Label("${timeLabel((it.completedAtEpochMillis-it.startedAtEpochMillis).coerceAtLeast(0)/1000)}  ·  ${if(it.completedFully)"Completed" else "Partial"}",size=12,color=Mist)
             }
         }
+        Insights(workoutHistory,xpEvents,reviews,resultHistory,start,today)
         Rewards(xpEvents.filter{inRange(it.createdAtEpochMillis)},accountProgress?.totalXp?:0)
     }
 }
@@ -848,6 +857,8 @@ private fun ProfileScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
     val cloudAnchor=remember{androidx.compose.foundation.relocation.BringIntoViewRequester()}
     LaunchedEffect(cloudOpen){if(cloudOpen)cloudAnchor.bringIntoView()}
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Identity(accountProgress,exercises,progress,xpEvents)
+        Preferences()
         LevelHero(accountProgress,true)
         Pane{
             DashTitle(Icons.Outlined.WorkspacePremium,"Achievements","${awards.count{it.id in unlocked}} / ${awards.size} unlocked"){expanded=!expanded}
@@ -860,14 +871,15 @@ private fun ProfileScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                             contentAlignment=Alignment.Center){
                             Icon(if(active)icons[i%icons.size] else Icons.Outlined.Lock,if(active)"Unlocked" else "Locked",tint=tone)
                         }
-                        Label(a.title,Modifier.padding(top=4.dp),10,color=if(active)Color.White else Mist,center=true)
+                        Label(if(a.id=="all_paths" && !active)"???" else a.title,Modifier.padding(top=4.dp),10,color=if(active)Color.White else Mist,center=true)
                     }
                 }
             }
             if(expanded)awards.forEach{a->
                 HorizontalDivider(color=Edge)
-                Row{Label(a.title,Modifier.weight(1f),14,heavy=true);Label("${if(a.id in unlocked)"Unlocked" else "Locked"}  ·  +${a.rewardXp} XP",size=12,color=Lilac)}
-                Label(a.description,size=12,color=Mist)
+                Row{Label(if(a.id=="all_paths" && a.id !in unlocked)"???" else a.title,Modifier.weight(1f),14,heavy=true);Label("${if(a.id in unlocked)"Unlocked" else "Locked"}  ·  +${a.rewardXp} XP",size=12,color=Lilac)}
+                Label(if(a.id=="all_paths" && a.id !in unlocked)"Hidden achievement" else
+                    (if(a.rewardXp>=100)"Epic" else if(a.rewardXp>=50)"Rare" else "Common")+" · "+a.description,size=12,color=if(a.rewardXp>=50)Lilac else Mist)
             }
         }
         Box(Modifier.bringIntoViewRequester(cloudAnchor)){CloudPanel(cloudOpen){cloudOpen=!cloudOpen}}
@@ -885,7 +897,7 @@ private fun ProfileScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                     duration=it.toInt();prefs.edit().putInt("duration",duration).apply()
                 }
             }
-            DashTitle(Icons.Outlined.Palette,"App appearance","Dark (Violet)"){appearance=!appearance}
+            DashTitle(Icons.Outlined.Palette,"App appearance",Style.theme){appearance=!appearance}
             if(appearance){
                 var map by remember{mutableStateOf(prefs.getBoolean("map",true))}
                 Label("Default Skills view",size=12,color=Mist)
@@ -919,7 +931,7 @@ private fun MiniProgressChart(values: List<Float>) {
         points.forEach { drawCircle(pointColor, radius = 4.dp.toPx(), center = it) }
     }
 }
-private fun rankFor(score: Int): String = when (score) {
+internal fun rankFor(score: Int): String = when (score) {
     in 97..100 -> "X"
     in 85..96 -> "S"
     in 70..84 -> "A"

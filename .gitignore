@@ -17,3 +17,5 @@ google-services.json
 /.firebase/
 *.pfx
 *.p12
+
+.kotlin/

@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProgressDao {
+    @Query("UPDATE account_progress SET displayName=:name WHERE id='default'")
+    suspend fun rename(name:String)
+
     @Insert(onConflict=OnConflictStrategy.IGNORE)
     suspend fun insertReview(item:Review):Long
 
