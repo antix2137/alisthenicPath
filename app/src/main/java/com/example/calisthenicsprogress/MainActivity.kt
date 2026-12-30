@@ -265,6 +265,8 @@ private fun SkillsScreen(
         exercises.filter { it.tree == selectedTree }.sortedBy { it.orderIndex }
     }
     val prefs=LocalContext.current.getSharedPreferences("ui_prefs",0)
+    val goalKey="goal_$selectedTree"
+    var goal by remember(goalKey){mutableStateOf(prefs.getString(goalKey,null))}
     var showMap by remember { mutableStateOf(prefs.getBoolean("map",true)) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -290,7 +292,7 @@ private fun SkillsScreen(
         }
         if (showMap) {
             key(selectedTree) {
-                SkillMap(treeItems, progressById, unlockedIds, Modifier.weight(1f)) { selectedDetail = it }
+                SkillMap(treeItems, progressById, unlockedIds, Modifier.weight(1f),goal) { selectedDetail = it }
             }
             Row(Modifier.fillMaxWidth().padding(vertical=10.dp),horizontalArrangement=Arrangement.SpaceEvenly){
                 Label("✓ Mastered",size=12,color=Mint)
@@ -452,10 +454,15 @@ private fun SkillsScreen(
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.fillMaxWidth().height(144.dp).background(Brush.radialGradient(listOf(Color(0xff51198b),Color.Transparent))),contentAlignment=Alignment.Center){
-                        SkillPicture(exercise.id,Modifier.size(140.dp))
+                        SkillPicture(exercise.id,Modifier.fillMaxWidth().height(138.dp))
                     }
                     if(exercise.id in Checks.all)Action("Check form",Modifier.fillMaxWidth(),Icons.Outlined.CenterFocusStrong){
                         selectedDetail=null;checkSkill(exercise.id)
+                    }
+                    Action(if(goal==exercise.id)"Clear goal" else "Set as goal",Modifier.fillMaxWidth(),Icons.Outlined.Flag,primary=false){
+                        goal=if(goal==exercise.id)null else exercise.id
+                        prefs.edit().putString(goalKey,goal).apply()
+                        showMap=true;selectedDetail=null
                     }
                     Text("${exercise.tree} • ${exercise.difficulty}")
                     Text("Target: ${exercise.targetValue} ${exercise.targetUnit}")
@@ -628,7 +635,7 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
                     Box(Modifier.weight(1.35f).height(160.dp).background(Brush.radialGradient(listOf(Color(0xff441276),Color.Transparent))),contentAlignment=Alignment.Center){
                         if(item.skillId=="push_004") Image(painterResource(R.drawable.pushup),null,Modifier.fillMaxWidth())
-                        else SkillPicture(item.skillId,Modifier.size(134.dp))
+                        else SkillPicture(item.skillId,Modifier.fillMaxWidth().height(145.dp))
                     }
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                         Label(item.skillName,size=19,heavy=true)
@@ -996,7 +1003,7 @@ private fun AIFormScreen(exercises:List<Exercise>,id:String,pick:(String)->Unit)
                 } else Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                     Box(Modifier.fillMaxWidth().height(138.dp).background(Brush.radialGradient(listOf(Color(0xff45166a),Ink))),contentAlignment=Alignment.Center){
                         if(id=="push_004")Image(painterResource(R.drawable.pushup),null,Modifier.fillMaxWidth().height(130.dp))
-                        else SkillPicture(id,Modifier.size(136.dp))
+                        else SkillPicture(id,Modifier.fillMaxWidth().height(132.dp))
                     }
                     Label(if(live)"${check.view} view · Keep your entire body in frame." else "${check.view} view · First 60 seconds analyzed on this device.",size=14,color=Mist)
                     Action(if(!live)if(isAnalyzing)"Analyzing…" else "Choose video" else if(cameraGranted)"Start camera" else "Allow camera",

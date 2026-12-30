@@ -50,10 +50,26 @@ internal fun pictureOrigin(id: String): IntOffset? {
 }
 
 private object Artwork {
+    // Ignore the translucent halo when measuring the figure. Preserve its proportions in wide slots.
+    val rects=mutableMapOf<IntOffset,IntRect>()
+    private fun measure(bitmap:android.graphics.Bitmap){
+        val pixels=IntArray(192*192)
+        repeat(125){i->
+            val o=IntOffset(i%10*192,i/10*192)
+            bitmap.getPixels(pixels,0,192,o.x,o.y,192,192)
+            var l=192;var r=0;var t=192;var b=0
+            for(n in pixels.indices){
+                if((pixels[n] ushr 24)<120)continue
+                l=minOf(l,n%192);r=maxOf(r,n%192);t=minOf(t,n/192);b=maxOf(b,n/192)
+            }
+            if(r>l && b>t)rects[o]=IntRect(o.x+maxOf(0,l-3),o.y+maxOf(0,t-3),
+                o.x+minOf(192,r+4),o.y+minOf(192,b+4))
+        }
+    }
     @Volatile private var image:ImageBitmap?=null
     @Synchronized fun get(assets:android.content.res.AssetManager):ImageBitmap {
         return image ?: assets.open("skill_icons.webp").use {
-            BitmapFactory.decodeStream(it).asImageBitmap().also { bitmap -> image=bitmap }
+            requireNotNull(BitmapFactory.decodeStream(it)).also{bitmap->measure(bitmap)}.asImageBitmap().also { bitmap -> image=bitmap }
         }
     }
 }
@@ -70,10 +86,14 @@ internal fun sheet(): ImageBitmap? {
 internal fun SkillPicture(id:String,modifier:Modifier,image:ImageBitmap?=sheet()){
     val origin=pictureOrigin(id)?:return
     Canvas(modifier){
-        val d=size.minDimension.toInt()
-        if(image!=null)drawImage(image,srcOffset=origin,srcSize=IntSize(192,192),
-            dstOffset=IntOffset((size.width.toInt()-d)/2,(size.height.toInt()-d)/2),
-            dstSize=IntSize(d,d),filterQuality=FilterQuality.Medium)
+        if(image==null)return@Canvas
+        val rect=Artwork.rects[origin]?:return@Canvas
+        val scale=minOf(size.width/rect.width,size.height/rect.height)
+        val w=(rect.width*scale).toInt()
+        val h=(rect.height*scale).toInt()
+        drawImage(image,srcOffset=IntOffset(rect.left,rect.top),srcSize=IntSize(rect.width,rect.height),
+            dstOffset=IntOffset((size.width.toInt()-w)/2,(size.height.toInt()-h)/2),
+            dstSize=IntSize(w,h),filterQuality=FilterQuality.Medium)
     }
 }
 
@@ -122,7 +142,7 @@ internal fun displayLayout(slots:Map<String, MapSlot>):Map<String, MapSlot>{
 @Composable
 internal fun SkillMap(
     items: List<Exercise>, progress: Map<String,UserProgress>, available: Set<String>,
-    modifier: Modifier, open: (Exercise) -> Unit
+    modifier: Modifier, goal:String?, open: (Exercise) -> Unit
 ) {
     val parents = remember(items) { items.associate { it.id to it.prerequisiteGroups().flatten().distinct() } }
     val layout = remember(parents) { displayLayout(skillLayout(parents)) }
@@ -139,6 +159,15 @@ internal fun SkillMap(
         }
         lanes
     }
+    val pathIds=remember(parents,goal){
+        val seen=mutableSetOf<String>()
+        fun visit(id:String){
+            if(seen.add(id)) parents[id].orEmpty().forEach{visit(it)}
+        }
+        if(goal!=null)visit(goal)
+        seen
+    }
+    val gold=Color(0xffffd181)
     val image = sheet()
     val density = LocalDensity.current.density
     val violet = Color(0xFFCF98FF)
@@ -146,7 +175,7 @@ internal fun SkillMap(
     fun mastered(id: String) = progress[id]?.let { it.mastered || it.masteryStage == "MASTERED" } == true
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds().background(Brush.radialGradient(listOf(Color(0xff260d40),Ink)))) {
         val w = constraints.maxWidth.toFloat()
-        val h = constraints.maxHeight.toFloat()
+        val h = (constraints.maxHeight-48*density).coerceAtLeast(1f)
         val initialZoom=(w/(density*386f)).coerceIn(.77f,1.08f)
         var zoom by remember(w,h) { mutableFloatStateOf(initialZoom) }
         var offset by remember(w,h) { mutableStateOf(Offset.Zero) }
@@ -157,13 +186,13 @@ internal fun SkillMap(
             val point = center - Offset(w/2,0f)
             val next = point + pan - (point - offset) * (scale / zoom)
             val xLimit = ((span * 124 + 86) * density * scale - w/2).coerceAtLeast(0f)
-            val yLimit = ((last * 156 + 150) * density * scale + 56*density - h).coerceAtLeast(0f)
+            val yLimit = ((last * 156 + 150) * density * scale + 8*density - h).coerceAtLeast(0f)
             offset = Offset(next.x.coerceIn(-xLimit,xLimit), next.y.coerceIn(-yLimit,0f))
             zoom = scale
         }
         val step = density * zoom
         fun center(slot: MapSlot) = offset + Offset(w/2 + slot.column * 124 * step, (slot.row * 156 + 62) * step)
-        Box(Modifier.fillMaxSize().pointerInput(layout,w,h) {
+        Box(Modifier.fillMaxSize().padding(bottom=48.dp).clipToBounds().pointerInput(layout,w,h) {
             detectTransformGestures { centroid, pan, scale, _ -> move(centroid,pan,scale) }
         }) {
             Canvas(Modifier.fillMaxSize()) {
@@ -195,7 +224,7 @@ internal fun SkillMap(
                                 cubicTo(x,bottom,end.x,bottom,end.x,end.y)
                             }
                         }
-                        val tone = if (mastered(id) || id in available) Color(0xfff1b3ff) else Color(0xffc48afb)
+                        val tone = if(child in pathIds && id in pathIds) gold else if (mastered(id) || id in available) Color(0xfff1b3ff) else Color(0xffc48afb)
                         drawPath(line,Violet.copy(alpha=.08f),style=Stroke(16*step))
                         drawPath(line,tone.copy(alpha=.23f),style=Stroke(7*step))
                         drawPath(line,tone,style=Stroke(2f*step))
@@ -217,19 +246,20 @@ internal fun SkillMap(
                     else -> Color(0xFF9588AC)
                 }
                 val status = when {
+                    item.id==goal && !done -> "Goal"
                     done -> "Mastered"
                     unlocked -> "Available"
                     else -> "Locked"
                 }
-                val outline=if(done||unlocked)Color(0xffcd6bff) else Color(0xffad81d4)
+                val outline=if(item.id in pathIds)gold else if(done||unlocked)Color(0xffcd6bff) else Color(0xffad81d4)
                 Box(Modifier.offset {IntOffset((pos.x-54*step).toInt(),(pos.y-54*step).toInt())}
                     .requiredSize((108*zoom).dp,(122*zoom).dp)
                     .shadow(if(unlocked||done)12.dp else 2.dp,Medal,ambientColor=Violet,spotColor=Violet)
                     .clip(Medal).background(Brush.verticalGradient(listOf(if(unlocked||done)Color(0xff4a176d) else Color(0xff231333),Ink)))
                     .border((if(done||unlocked)1.9f else 1f).dp,outline,Medal)
                     .clickable{open(item)},contentAlignment=Alignment.Center) {
-                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy((-2).dp)){
-                        SkillPicture(item.id,Modifier.size((54*zoom).dp),image)
+                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)){
+                        SkillPicture(item.id,Modifier.size((83*zoom).dp,(47*zoom).dp),image)
                         Text(item.name,modifier=Modifier.width((96*zoom).dp),color=Color.White,fontSize=(12f*zoom).sp,
                             lineHeight=(12*zoom).sp,textAlign=TextAlign.Center,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
@@ -241,7 +271,15 @@ internal fun SkillMap(
                 }
             }
         }
-        Row(Modifier.align(Alignment.BottomEnd).padding(bottom=4.dp).background(Color(0xe01b1227),RoundedCornerShape(10.dp))
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end=130.dp).height(48.dp),verticalAlignment=Alignment.CenterVertically){
+            if(goal!=null){
+                TextButton(onClick={items.find{it.id==goal}?.let(open)}){
+                    Icon(Icons.Outlined.Flag,null,tint=gold,modifier=Modifier.size(16.dp))
+                    Label(items.find{it.id==goal}?.name?:"Goal",Modifier.padding(start=5.dp),12,gold,lines=1)
+                }
+            }else Label("Tap a skill to set a goal",Modifier.padding(start=6.dp),12,Mist)
+        }
+        Row(Modifier.align(Alignment.BottomEnd).padding(bottom=4.dp).background(Color(0xfa1b1227),RoundedCornerShape(10.dp))
             .border(1.dp,Edge,RoundedCornerShape(10.dp))) {
             IconButton({move(Offset(w/2,h/2),Offset.Zero,1.22f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Add,"Zoom in")}
             IconButton({move(Offset(w/2,h/2),Offset.Zero,.82f)},Modifier.size(42.dp)){Icon(Icons.Outlined.Remove,"Zoom out")}
