@@ -474,7 +474,7 @@ private fun SkillsScreen(
                         else "Best recorded: ${saved?.bestValue ?: 0} ${exercise.targetUnit}"
                     )
                     if (exercise.requiresBothSides) Text("Train both sides evenly.")
-                    if(exercise.requiresTechniqueReview && exercise.trainingNote.isNotBlank() && exercise.description.isNotBlank()) Text(exercise.trainingNote)
+                    if(exercise.requiresTechniqueReview && exercise.trainingNote.isNotBlank() && exercise.description.isNotBlank() && exercise.trainingNote.trim()!=exercise.description.trim()) Text(exercise.trainingNote)
                 }
             },
             confirmButton = {
@@ -921,13 +921,23 @@ private fun rankFor(score: Int): String = when (score) {
 
 @Composable
 private fun AIFormScreen(exercises:List<Exercise>,id:String,pick:(String)->Unit) {
+    var mode by remember { mutableStateOf("Live") }
+    var voice by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf(false)}
+    key(id){
+        FormSession(exercises,id,pick,mode,{mode=it},voice,{voice=it})
+    }
+}
+
+@Composable
+private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,mode:String,setMode:(String)->Unit,
+    voice:Boolean,setVoice:(Boolean)->Unit){
     val check=Checks.all.getValue(id)
     val current=exercises.find{it.id==id}
     var picking by remember{mutableStateOf(false)}
-    var voice by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf(false)}
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var mode by remember { mutableStateOf("Live") }
+
     var useFrontCamera by remember { mutableStateOf(true) }
     var cameraGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -966,7 +976,7 @@ private fun AIFormScreen(exercises:List<Exercise>,id:String,pick:(String)->Unit)
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Choices(listOf("Live","Recorded"),{it==mode}){
-            if(!isAnalyzing && mode!=it){mode=it;analysis=null;message=null;running=false}
+            if(!isAnalyzing && mode!=it){setMode(it);analysis=null;message=null;running=false}
         }
         val live=mode=="Live"
         val active=live && cameraGranted && running
@@ -983,7 +993,7 @@ private fun AIFormScreen(exercises:List<Exercise>,id:String,pick:(String)->Unit)
         if(live)Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Label("Voice cues",Modifier.weight(1f),14,heavy=true)
             Label("English  ",size=12,color=Mist)
-            Switch(voice,{voice=it})
+            Switch(voice,setVoice)
         }
         key(id,useFrontCamera){ SpeechCoach(analysis,active && voice && !picking) }
         val switchCamera={useFrontCamera=!useFrontCamera;analysis=null;message=null}
