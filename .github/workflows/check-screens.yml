@@ -20,7 +20,7 @@ jobs:
           mkdir snapshots
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo setfacl -m u:"$USER":rw /dev/kvm
-          sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" >/dev/null
+          for i in 1 2 3; do sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" >/dev/null && break; sleep 4; done
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           avdmanager create avd --name test --package "system-images;android-34;google_apis;x86_64" --device pixel_5 <<< no
@@ -30,7 +30,7 @@ jobs:
             export ANDROID_AVD_HOME="$(dirname "$avdpath")"
           fi
           emulator -list-avds
-          emulator -avd test -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics -camera-back none -camera-front none > /tmp/avd.log 2>&1 &
+          emulator -avd test -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics -camera-back emulated -camera-front emulated > /tmp/avd.log 2>&1 &
           pid=$!
           sleep 6
           for i in {1..75}; do
