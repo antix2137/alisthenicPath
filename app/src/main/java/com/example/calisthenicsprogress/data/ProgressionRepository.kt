@@ -6,7 +6,8 @@ import com.example.calisthenicsprogress.workouts.Mastery
 import com.example.calisthenicsprogress.workouts.ProgressionRules
 import com.example.calisthenicsprogress.workouts.SkillXpRules
 import org.json.JSONArray
-import java.util.UUID
+import com.example.calisthenicsprogress.form.*
+import com.example.calisthenicsprogress.workouts.*
 
 /**
  * Coordinates progression changes in Room transactions.
@@ -24,9 +25,19 @@ class ProgressionRepository(
         }
     }
 
-    suspend fun recordResult(exercise: Exercise, value: Int) {
-        if (value <= 0) return
+    /** Re-check the catalogue, prerequisites and measured result inside one write transaction. */
+    internal suspend fun review(result:FormAnalysis, attempt:String, mode:String):String =
         database.withTransaction {
+            val exercise=dao.getAllExercises().firstOrNull{it.id==result.exercise && it.id in Checks.all}
+                ?: return@withTransaction "Unsupported skill"
+            val value=result.measured(exercise)
+            val review=Review(attempt,exercise.id,System.currentTimeMillis(),result.repetitionCount,
+                result.rejected,result.totalHoldMs,result.commonIssue,result.quality,mode)
+            if(dao.insertReview(review)==-1L) return@withTransaction "Already saved"
+            val progress=dao.getAllProgress().associate { it.exerciseId to it.toSkillProgress() }
+            if(!SkillUnlockEngine.isUnlocked(exercise.toSkillDefinition(),progress))
+                return@withTransaction "Practice only · complete prerequisites first"
+            if(value<=0) return@withTransaction "No qualifying movement"
             val old = dao.getProgress(exercise.id)
             val previousBest = old?.bestValue ?: 0
             val best = maxOf(previousBest, value)
@@ -58,7 +69,7 @@ class ProgressionRepository(
             )
             dao.saveExerciseResult(
                 ExerciseResultEntity(
-                    id = UUID.randomUUID().toString(),
+                    id = "ai06-$attempt",
                     exerciseId = exercise.id,
                     exerciseName = exercise.name,
                     tree = exercise.tree,
@@ -87,13 +98,8 @@ class ProgressionRepository(
             }
             awardCompletedTreeIfNeeded(exercise.tree)
             refreshAchievementsInternal()
+            if(value>=exercise.targetValue) "Verified by AI" else "Saved · $value / ${exercise.targetValue}"
         }
-    }
-
-    suspend fun confirmMastered(exercise: Exercise) {
-        val current = dao.getProgress(exercise.id)?.bestValue ?: 0
-        recordResult(exercise, maxOf(current, exercise.targetValue))
-    }
 
     suspend fun awardWorkoutCompletion(workoutId: String) {
         database.withTransaction {

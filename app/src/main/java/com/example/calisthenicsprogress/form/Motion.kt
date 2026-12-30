@@ -97,6 +97,15 @@ private class Side(val s:PosePoint,val e:PosePoint,val w:PosePoint,val h:PosePoi
 
 internal class Motion(private val check:Check){
     private var reps=0
+    private var rejected=0
+    private var fault=false
+    private var loadLeft=true
+    private val counts=IntArray(2)
+    private val holds=LongArray(2)
+    private var accumulated=0L
+    private var holdSide=-1
+    private var samples=0
+    private val issues=mutableMapOf<String,Int>()
     private var best=0L
     private var since=-1L
     private var last=-1L
@@ -107,12 +116,13 @@ internal class Motion(private val check:Check){
     private var preferred:Boolean?=null
     private var base:Float?=null
     private var tempo:Long?=null
-    private fun reset(){since=-1;ready=false;bent=false;start=-1;preferred=null;base=null;tempo=null}
+    private fun reset(){since=-1;fault=false;ready=false;bent=false;start=-1;preferred=null;base=null;tempo=null}
     fun update(frame:PoseFrame,aspect:Float):FormAnalysis{
         val t=frame.timestampMs
+        val elapsed=t-last
         if(last>=0 && (t<=last || t-last>850))reset()
         last=t
-        val p=frame.points.mapValues{(_,v)->v.copy(x=v.x*aspect)}
+        val p=frame.points.filterValues{it.x in 0f..1f && it.y in 0f..1f && it.confidence in 0f..1f}.mapValues{(_,v)->v.copy(x=v.x*aspect)}
         fun lost(reason:String):FormAnalysis{
             reset()
             return FormAnalysis(check.id,listOf(FormFeedback("Adjust framing",reason,FeedbackSeverity.CAUTION)),0f,false,
@@ -268,14 +278,46 @@ internal class Motion(private val check:Check){
         if(!shape)return lost("Check the selected exercise and camera angle. ${check.view} view recommended.")
         if(m==Move.LOWER){val swap=home;home=load;load=swap}
         val descent=m==Move.NEGATIVE || m==Move.LOWER
+        samples++
+        if(!ok) issues[detail]=(issues[detail]?:0)+1
+        val activeLeft=when {
+            m==Move.DEAD_BUG || m==Move.BIRD -> sides.maxBy{it.hip}.left
+            m==Move.LUNGE || m==Move.STEP -> sides.minBy{it.knee}.left
+            m==Move.SINGLE || m==Move.BRIDGE || m==Move.CALF -> sides.maxBy{it.a.y}.left
+            id=="core_002" -> sides.maxBy{it.s.y}.left
+            id=="pull_012" && other!=null -> s.s.dist(s.w)<other.s.dist(other.w) == s.left
+            else -> s.left
+        }
+        fun complete(clean:Boolean){
+            if(clean){
+                counts[if(loadLeft)0 else 1]++
+                reps++
+            }else rejected++
+            lastRep=t
+        }
         if(check.hold){
-            if(ok){if(since<0)since=t;best=maxOf(best,t-since)}else since=-1
+            val sideIndex=if(activeLeft)0 else 1
+            if(ok){
+                if(since<0 || (id=="core_002" && sideIndex!=holdSide))since=t
+                else accumulated+=elapsed
+                holdSide=sideIndex
+                holds[sideIndex]=maxOf(holds[sideIndex],t-since)
+                best=maxOf(best,t-since)
+            }else since=-1
         }else if(home){
-            if(bent && t-start>=250 && t-lastRep>350){reps++;lastRep=t}
-            bent=false;ready=true;start=t
-        }else if(ready && load && t-start>=130 && t-lastRep>260){
-            if(descent){tempo=t-start;reps++;lastRep=t;ready=false}
-            else bent=true
+            if(bent && t-start>=250 && t-lastRep>350)complete(!fault && ok)
+            bent=false;ready=true;start=t;fault=!ok
+            if(m==Move.STEP)loadLeft=activeLeft
+        }else if(ready){
+            if(!ok)fault=true
+            if(load && t-start>=130 && t-lastRep>260){
+                if(!bent && m!=Move.STEP)loadLeft=activeLeft
+                if(descent){
+                    tempo=t-start
+                    complete(!fault && tempo!!>=500)
+                    ready=false
+                }else bent=true
+            }
         }
         val phase=when{
             check.hold->if(since>=0)"Holding · ${(t-since)/1000}s" else "Set position"
@@ -285,6 +327,18 @@ internal class Motion(private val check:Check){
             else->"Find start"
         }
         val tips=listOf(FormFeedback(metric,if(ok)"Visible cues match this phase." else detail,if(ok)FeedbackSeverity.GOOD else FeedbackSeverity.TIP))
-        return FormAnalysis(id,tips,if(both)sides.minOf{it.confidence} else s.confidence,true,repetitionCount=reps,holdMs=best,phase=phase)
+        return FormAnalysis(id,tips,if(both)sides.minOf{it.confidence} else s.confidence,true,repetitionCount=reps,holdMs=best,phase=phase,
+            rejected=rejected, left=if(check.hold)(holds[0]/1000).toInt() else counts[0],
+            right=if(check.hold)(holds[1]/1000).toInt() else counts[1], totalHoldMs=accumulated,
+            quality=100-issues.values.sum()*100/samples,
+            commonIssue=issues.maxByOrNull{it.value}?.key.orEmpty(),
+            warnings=when {
+                ok -> emptySet()
+                "wrist" in detail || "grip" in detail -> setOf(Joint.LEFT_WRIST,Joint.RIGHT_WRIST)
+                "knee" in detail || "leg" in detail -> setOf(Joint.LEFT_KNEE,Joint.RIGHT_KNEE)
+                "shoulder tilt" in detail -> setOf(Joint.LEFT_SHOULDER,Joint.RIGHT_SHOULDER)
+                "arm" in detail || "elbow" in detail.lowercase() -> setOf(Joint.LEFT_ELBOW,Joint.RIGHT_ELBOW)
+                else -> setOf(Joint.LEFT_HIP,Joint.RIGHT_HIP)
+            })
     }
 }

@@ -94,6 +94,15 @@ class MotionTest {
                 Joint.RIGHT_KNEE to pt(56,53),Joint.RIGHT_ANKLE to pt(37,52)))
             if(m==Move.CLIMBER || m==Move.LUNGE){points[Joint.RIGHT_KNEE]=pt(37,40);points[Joint.RIGHT_ANKLE]=pt(18,40)}
         }
+        // Wrist spacing is defined relative to shoulder width.
+        when(c.id){
+            "push_005" -> points[Joint.RIGHT_WRIST]=pt(86,70)
+            "push_006","push_007" -> points[Joint.RIGHT_WRIST]=pt(69,70)
+            "pull_008" -> points[Joint.RIGHT_WRIST]=pt(70,10)
+            "core_003","core_006" -> if(mid)points[Joint.RIGHT_WRIST]=pt(96,40)
+            "core_008" -> if(mid)points[Joint.LEFT_ANKLE]=pt(40,12)
+            "legs_013" -> {points[Joint.RIGHT_KNEE]=pt(39,51);points[Joint.RIGHT_ANKLE]=pt(22,62)}
+        }
         return PoseFrame(points,t)
     }
     @Test fun allProfilesTrackAMatchingCycle(){
@@ -103,7 +112,7 @@ class MotionTest {
             var result=tracker.update(sample(c,0,false),1f)
             assertTrue(c.id,result.isUsable)
             for(i in 1..6){
-                result=tracker.update(sample(c,i*250L,i in 2..4),1f)
+                result=tracker.update(sample(c,i*(if(c.move in listOf(Move.NEGATIVE,Move.LOWER))600L else 250L),i in 2..4),1f)
                 assertTrue(c.id,result.isUsable)
             }
             if(c.hold){if(result.holdMs!=1500L) failures+=c.id}
@@ -111,5 +120,27 @@ class MotionTest {
         }
         println("Cycle failures $failures")
         assertTrue(failures.toString(),failures.isEmpty())
+    }
+
+    @Test fun narrowHandsCannotCountAsWide(){
+        val m=tracker("push_005")
+        val narrow=Checks.all.getValue("push_007")
+        m.update(sample(narrow,0,false),1f)
+        m.update(sample(narrow,450,true),1f)
+        val r=m.update(sample(narrow,900,false),1f)
+        assertEquals(0,r.repetitionCount)
+        assertEquals(1,r.rejected)
+    }
+    @Test fun shortNegativeDoesNotCount(){
+        val c=Checks.all.getValue("push_011")
+        val m=Motion(c)
+        m.update(sample(c,100,false),1f)
+        assertEquals(0,m.update(sample(c,310,true),1f).repetitionCount)
+    }
+    @Test fun invalidAlignmentMidCycleRejectsTheRep(){
+        val m=tracker("push_004")
+        m.update(pose(100),1f)
+        m.update(pose(400,true).copy(points=pose(400,true).points+(Joint.LEFT_HIP to pt(48,68))),1f)
+        assertEquals(0,m.update(pose(800),1f).repetitionCount)
     }
 }

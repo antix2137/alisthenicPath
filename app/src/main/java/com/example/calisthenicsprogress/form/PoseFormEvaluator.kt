@@ -32,7 +32,12 @@ data class FormAnalysis(
     val disclaimer: String = "Automated feedback is an estimate, not a medical or coaching assessment. Stop if you feel pain or dizziness.",
     val repetitionCount: Int = 0,
     val holdMs: Long = 0,
-    val phase: String = ""
+    val phase: String = "",
+    val rejected:Int=0,
+    val left:Int=0, val right:Int=0,
+    val commonIssue:String="", val quality:Int=0,
+    val totalHoldMs:Long=0,
+    val warnings:Set<Joint> = emptySet()
 )
 
 /**

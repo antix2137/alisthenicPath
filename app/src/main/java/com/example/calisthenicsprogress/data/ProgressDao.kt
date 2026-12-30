@@ -8,6 +8,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProgressDao {
+    @Insert(onConflict=OnConflictStrategy.IGNORE)
+    suspend fun insertReview(item:Review):Long
+
+    @Query("SELECT * FROM reviews ORDER BY time DESC")
+    fun reviews():Flow<List<Review>>
+
     // Sync must include older rows omitted from the paged UI.
     @Query("SELECT * FROM workout_sessions")
     suspend fun allSessions(): List<WorkoutSessionEntity>

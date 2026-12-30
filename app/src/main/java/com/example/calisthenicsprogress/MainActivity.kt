@@ -1,6 +1,7 @@
 package com.example.calisthenicsprogress
 
 import androidx.activity.compose.BackHandler
+import com.example.calisthenicsprogress.data.*
 import androidx.compose.foundation.border
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
@@ -168,18 +169,14 @@ private fun CalisthenicsApp(dao: ProgressDao,session:SessionState) {
         ).collect { cloud.queue() }
     }
 
-    fun markMastered(exercise: Exercise) {
+    val reviews by dao.reviews().collectAsState(initial=emptyList())
+    val verified=remember(exerciseResults){ exerciseResults.filter{it.verified()}.map{it.exerciseId}.toSet() }
+    fun submit(result:FormAnalysis,attempt:String,mode:String){
         scope.launch {
-            progressionRepository.confirmMastered(exercise)
-            Toast.makeText(context, "${exercise.name}: mastery confirmed", Toast.LENGTH_SHORT).show()
+            val status=runCatching{progressionRepository.review(result,attempt,mode)}.getOrElse{"Save failed"}
+            Toast.makeText(context,status,Toast.LENGTH_LONG).show()
         }
     }
-
-    fun saveResult(exercise: Exercise, value: Int) {
-        if (value <= 0) return
-        scope.launch { progressionRepository.recordResult(exercise, value) }
-    }
-
 
     val formPrefs=remember{context.getSharedPreferences("ui_prefs",0)}
     var formId by androidx.compose.runtime.saveable.rememberSaveable {
@@ -204,10 +201,10 @@ private fun CalisthenicsApp(dao: ProgressDao,session:SessionState) {
             androidx.compose.animation.Crossfade(targetState=selectedTab,modifier=Modifier.weight(1f),label="Screen"){screen->
             when(screen){
                 "Home" -> HomeScreen(exercises,progressById,accountProgress,workoutSessions,session.generated!=null,::openTree){go("Workout")}
-                "Skills" -> SkillsScreen(exercises,progressById,selectedTree,{selectedTree=it},::markMastered,::saveResult){selectCheck(it);go("AI Form")}
+                "Skills" -> SkillsScreen(exercises,progressById,selectedTree,{selectedTree=it},verified){selectCheck(it);go("AI Form")}
                 "Workout" -> WorkoutScreen(exercises,progressById,dao,progressionRepository,session)
                 "Progress" -> ProgressScreen(exercises,progressById,accountProgress,xpEvents,exerciseResults,workoutSessions)
-                "AI Form" -> AIFormScreen(exercises,formId,::selectCheck)
+                "AI Form" -> AIFormScreen(exercises,formId,::selectCheck,reviews,::submit)
                 "Profile" -> ProfileScreen(exercises,progressById,accountProgress,achievementUnlocks,xpEvents,::openTree)
             }
             }
@@ -251,11 +248,13 @@ private fun SkillsScreen(
     progressById: Map<String, UserProgress>,
     selectedTree: String,
     onTreeSelected: (String) -> Unit,
-    onMarkMastered: (Exercise) -> Unit,
-    onSaveResult: (Exercise, Int) -> Unit,
+    verified:Set<String>,
     checkSkill:(String)->Unit
 ) {
-    var selectedExercise by remember { mutableStateOf<Exercise?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    if(searching) SkillSearch(exercises,progressById,unlockedIds={ ex ->
+        SkillUnlockEngine.isUnlocked(ex.toSkillDefinition(), progressById.mapValues{it.value.toSkillProgress()})
+    },dismiss={searching=false}){ onTreeSelected(it.tree);selectedDetail=it;searching=false }
     var selectedDetail by remember { mutableStateOf<Exercise?>(null) }
     val definitions = remember(exercises) { exercises.map { it.toSkillDefinition() } }
     val progressModels = remember(progressById) { progressById.mapValues { it.value.toSkillProgress() } }
@@ -287,6 +286,7 @@ private fun SkillsScreen(
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Label("$masteredCount / ${treeItems.size} mastered",Modifier.weight(1f),12,Mist)
+            IconButton({searching=true}){Icon(Icons.Outlined.Search,"Search skills")}
             TextButton(onClick = { showMap = !showMap }) {
                 Text(if (showMap) "Show list" else "Show map")
             }
@@ -421,30 +421,13 @@ private fun SkillsScreen(
                             }
                         }
                         Text(exercise.trainingNote.ifBlank { exercise.description }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = { selectedExercise = exercise },
-                                enabled = unlocked,
-                                modifier = Modifier.weight(1f)
-                            ) { Text("Log result") }
-                            Button(
-                                onClick = { onMarkMastered(exercise) },
-                                enabled = unlocked || isMastered,
-                                modifier = Modifier.weight(1f)
-                            ) { Text(if (isMastered) "Reconfirm" else "I can do this") }
-                        }
+                        Label("${(ratio*100).toInt()}% · "+if(exercise.id in verified)"Verified by AI" else if(isMastered)"Legacy" else if(exercise.id in Checks.all)"AI Form" else "Practice only",color=Lilac)
                     }
                 }
             }
         }
     }
 
-    selectedExercise?.let { exercise ->
-        ResultDialog(exercise = exercise, onDismiss = { selectedExercise = null }, onSave = { value ->
-            onSaveResult(exercise, value)
-            selectedExercise = null
-        })
-    }
     selectedDetail?.let { exercise ->
         val saved = progressById[exercise.id]
         val unlocked = exercise.id in unlockedIds
@@ -457,7 +440,18 @@ private fun SkillsScreen(
                     Box(Modifier.fillMaxWidth().height(144.dp).background(Brush.radialGradient(listOf(Color(0xff51198b),Color.Transparent))),contentAlignment=Alignment.Center){
                         SkillPicture(exercise.id,Modifier.fillMaxWidth().height(138.dp))
                     }
-                    if(exercise.id in Checks.all)Action("Check form",Modifier.fillMaxWidth(),Icons.Outlined.CenterFocusStrong){
+                    Label("${(ratio(saved?.bestValue?:0,exercise.targetValue)*100).toInt()}%  ·  "+when {
+                        exercise.id in verified -> "Verified by AI"
+                        isMastered -> "Legacy"
+                        exercise.id !in Checks.all -> "Practice only · AI unavailable"
+                        unlocked -> "Available"
+                        else -> "Locked"
+                    },color=if(isMastered)Mint else Lilac,heavy=true)
+                    if(!unlocked) {
+                        val missing=SkillUnlockEngine.unmetPrerequisiteGroups(exercise.toSkillDefinition(),progressModels)
+                        Label("Missing · "+missing.joinToString(" OR "){ group->group.joinToString(" + "){id->exercises.find{it.id==id}?.name?:id}},color=Ember)
+                    }
+                    if(exercise.id in Checks.all)Action(if(unlocked)"Verify with AI" else "Practice only",Modifier.fillMaxWidth(),Icons.Outlined.CenterFocusStrong){
                         selectedDetail=null;checkSkill(exercise.id)
                     }
                     Action(if(goal==exercise.id)"Clear goal" else "Set as goal",Modifier.fillMaxWidth(),Icons.Outlined.Flag,primary=false){
@@ -478,55 +472,10 @@ private fun SkillsScreen(
                     if(exercise.requiresTechniqueReview && exercise.trainingNote.isNotBlank() && exercise.description.isNotBlank() && exercise.trainingNote.trim()!=exercise.description.trim()) Text(exercise.trainingNote)
                 }
             },
-            confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(
-                        onClick = {
-                            selectedExercise = exercise
-                            selectedDetail = null
-                        },
-                        enabled = unlocked
-                    ) { Text("Log result") }
-                    Button(
-                        onClick = {
-                            onMarkMastered(exercise)
-                            selectedDetail = null
-                        },
-                        enabled = unlocked || isMastered
-                    ) { Text(if (isMastered) "Reconfirm" else "I can do this") }
-                }
-            },
-            dismissButton = { TextButton(onClick = { selectedDetail = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { selectedDetail = null }) { Text("Close") } }
         )
     }
 }
-
-@Composable
-private fun ResultDialog(exercise: Exercise, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
-    var value by remember(exercise.id) { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Log ${exercise.name}") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Target: ${exercise.targetValue} ${exercise.targetUnit}")
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = { value = it.filter(Char::isDigit).take(4) },
-                    label = { Text("Your best ${exercise.targetUnit}") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true
-                )
-                Text("Only log a clean, comfortable set. There is no need to rush progression.", style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = {
-            Button(onClick = { value.toIntOrNull()?.let(onSave) }, enabled = (value.toIntOrNull() ?: 0) > 0) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
-}
-
 
 internal class SessionState : androidx.lifecycle.ViewModel() {
     var generated by mutableStateOf<GeneratedWorkout?>(null)
@@ -772,7 +721,7 @@ private fun ProgressScreen(
         }
         Pane {
             DashTitle(Icons.Outlined.EmojiEvents,"Personal records","${personalRecords.size}"){records=!records}
-            if(personalRecords.isEmpty())Label("Log your first result in Skills to see a record.",size=13,color=Mist)
+            if(personalRecords.isEmpty())Label("Verify a skill to see your first record.",size=13,color=Mist)
             val art=sheet()
             personalRecords.take(if(records)personalRecords.size else 3).chunked(3).forEach{chunk->
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -921,17 +870,17 @@ private fun rankFor(score: Int): String = when (score) {
 
 
 @Composable
-private fun AIFormScreen(exercises:List<Exercise>,id:String,pick:(String)->Unit) {
+private fun AIFormScreen(exercises:List<Exercise>,id:String,pick:(String)->Unit,reviews:List<Review>,submit:(FormAnalysis,String,String)->Unit) {
     var mode by remember { mutableStateOf("Live") }
     var voice by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf(false)}
-    key(id){
-        FormSession(exercises,id,pick,mode,{mode=it},voice,{voice=it})
+    key(id,mode){
+        FormSession(exercises,id,pick,mode,{mode=it},voice,{voice=it},reviews.filter{it.skill==id},submit)
     }
 }
 
 @Composable
 private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,mode:String,setMode:(String)->Unit,
-    voice:Boolean,setVoice:(Boolean)->Unit){
+    voice:Boolean,setVoice:(Boolean)->Unit,reviews:List<Review>,submit:(FormAnalysis,String,String)->Unit){
     val check=Checks.all.getValue(id)
     val current=exercises.find{it.id==id}
     var picking by remember{mutableStateOf(false)}
@@ -947,10 +896,35 @@ private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,m
     var message by remember { mutableStateOf<String?>(null) }
     var isAnalyzing by remember { mutableStateOf(false) }
 
+    var clip by remember{mutableStateOf<android.net.Uri?>(null)}
+    var frames by remember{mutableStateOf<List<com.example.calisthenicsprogress.form.PoseFrame>>(emptyList())}
+    var starting by remember{mutableIntStateOf(0)}
+    var lastGood by remember{mutableStateOf<FormAnalysis?>(null)}
+    var lostAt by remember{mutableLongStateOf(0L)}
+    var attempt by remember{mutableStateOf("")}
+    var running by remember { mutableStateOf(false) }
+    fun finish(){
+        running=false
+        val last=lastGood
+        if(last!=null && attempt.isNotBlank()){
+            submit(last,attempt,mode)
+            attempt=""
+            analysis=last
+        }
+    }
+    LaunchedEffect(running){
+        if(!running)return@LaunchedEffect
+        lastGood=null
+        lostAt=0L
+        attempt=UUID.randomUUID().toString()
+        starting=3
+        while(starting>0){delay(1000);starting--}
+    }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         cameraGranted = granted
+        running=granted
         if (!granted) message = "Camera permission was not granted. You can still analyze a saved video."
     }
     val videoPicker = rememberLauncherForActivityResult(
@@ -961,7 +935,13 @@ private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,m
                 isAnalyzing = true
                 analysis = null
                 message = "Analyzing video on this device…"
-                val result = runCatching { VideoPoseAnalyzer.analyze(context, uri,check) }
+                clip=null
+                val points=mutableListOf<com.example.calisthenicsprogress.form.PoseFrame>()
+                val result = runCatching { VideoPoseAnalyzer.analyze(context, uri,check,points) }
+                result.getOrNull()?.takeIf{it.isUsable}?.let {
+                    frames=points;clip=uri
+                    submit(it,UUID.randomUUID().toString(),mode)
+                }
                 analysis = result.getOrNull()
                 message = result.exceptionOrNull()?.localizedMessage
                     ?: if (analysis?.isUsable == true) "Video analysis finished on this device." else "The selected video did not contain enough usable pose information."
@@ -970,18 +950,17 @@ private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,m
         }
     }
 
-    var running by remember { mutableStateOf(false) }
     if(picking)FormPicker(exercises,check,{picking=false}){
         if(it!=id){analysis=null;message=null;running=false;pick(it)}
         picking=false
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Choices(listOf("Live","Recorded"),{it==mode}){
-            if(!isAnalyzing && mode!=it){setMode(it);analysis=null;message=null;running=false}
+            if(!isAnalyzing && mode!=it){finish();setMode(it);analysis=null;message=null;running=false}
         }
         val live=mode=="Live"
         val active=live && cameraGranted && running
-        Pane(Modifier.clickable(enabled=!isAnalyzing){picking=true},pad=10){
+        Pane(Modifier.clickable(enabled=!isAnalyzing){finish();picking=true},pad=10){
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 SkillPicture(id,Modifier.size(50.dp))
                 Column(Modifier.weight(1f)){
@@ -991,19 +970,34 @@ private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,m
                 Icon(Icons.Outlined.ExpandMore,"Choose skill",tint=Lilac)
             }
         }
+        if(current!=null) {
+            Label("Target · ${current.targetValue} ${current.targetUnit.replace('_',' ')}",size=13,color=Lilac)
+            if(current.requiresBothSides)Label("Left ${analysis?.left?:0}   ·   Right ${analysis?.right?:0}   ·   Both sides required",size=13)
+        }
         if(live)Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Label("Voice cues",Modifier.weight(1f),14,heavy=true)
             Label("English  ",size=12,color=Mist)
             Switch(voice,setVoice)
         }
         key(id,useFrontCamera){ SpeechCoach(analysis,active && voice && !picking) }
-        val switchCamera={useFrontCamera=!useFrontCamera;analysis=null;message=null}
+        val switchCamera={useFrontCamera=!useFrontCamera;analysis=null;message=null;lastGood=null;lostAt=0L}
         Pane(pad=0){
             Box(Modifier.fillMaxWidth().background(Ink),contentAlignment=Alignment.Center) {
-                if(active) {
+                if(active && starting>0) Label("$starting",Modifier.padding(36.dp),46,Lilac,true)
+                else if(active) {
                     key(useFrontCamera,id) {
                         LivePoseCamera(check,useFrontCamera,
-                            onAnalysis={analysis=it;message=null},onFailure={running=false;analysis=null;message=it})
+                            onAnalysis={ result->
+                                analysis=result;message=null
+                                if(result.isUsable){
+                                    lastGood=result;lostAt=0L
+                                    if(current!=null && result.measured(current)>=current.targetValue)finish()
+                                }else if(lastGood!=null){
+                                    val now=android.os.SystemClock.elapsedRealtime()
+                                    if(lostAt==0L)lostAt=now
+                                    if(now-lostAt>=4000){finish();message="Tracking stopped · check framing"}
+                                }
+                            },onFailure={running=false;analysis=null;message=it})
                     }
                     val usable=analysis?.isUsable==true
                     Label(if(usable)"●  Pose detected" else "●  Finding pose",Modifier.align(Alignment.TopStart).padding(10.dp)
@@ -1020,7 +1014,7 @@ private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,m
                     Action(if(!live)if(isAnalyzing)"Analyzing…" else "Choose video" else if(cameraGranted)"Start camera" else "Allow camera",
                         Modifier.fillMaxWidth(),if(live)Icons.Outlined.Videocam else Icons.Outlined.VideoLibrary,enabled=!isAnalyzing){
                         if(!live)videoPicker.launch("video/*")
-                        else{running=true;message=null;analysis=null;if(!cameraGranted)permissionLauncher.launch(Manifest.permission.CAMERA)}
+                        else{running=cameraGranted;starting=3;message=null;analysis=null;if(!cameraGranted)permissionLauncher.launch(Manifest.permission.CAMERA)}
                     }
                     if(isAnalyzing)LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
@@ -1033,9 +1027,11 @@ private fun FormSession(exercises:List<Exercise>,id:String,pick:(String)->Unit,m
         }
         if(active) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
             Action("Switch camera",Modifier.weight(1.35f),Icons.Outlined.Cameraswitch,primary=false,click=switchCamera)
-            Action("Stop",Modifier.weight(1f),Icons.Outlined.Stop,primary=false,danger=true){running=false;message="Session ended. Starting again resets the counter."}
+            Action("Stop",Modifier.weight(1f),Icons.Outlined.Stop,primary=false,danger=true){finish();message="Session ended"}
         }
         message?.let{Label(it,size=13,color=Mist)}
+        clip?.let{ Replay(it,frames) }
+        if(!active && reviews.isNotEmpty()) ReviewHistory(reviews)
         Pane(pad=11){
             DashTitle(Icons.Outlined.Visibility,"What is checked",if(check.hold)"Hold" else "Movement")
             Label(check.cue,size=13,color=Mist)

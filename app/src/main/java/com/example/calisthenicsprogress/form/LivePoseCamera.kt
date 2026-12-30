@@ -49,6 +49,7 @@ internal fun LivePoseCamera(
     val currentOnFailure by rememberUpdatedState(onFailure)
 
     var overlay by remember(useFrontCamera) { mutableStateOf<Pair<PoseFrame,Float>?>(null) }
+    var warnings by remember { mutableStateOf(emptySet<Joint>()) }
     Box {
     AndroidView(
         factory = { previewView },
@@ -69,9 +70,10 @@ internal fun LivePoseCamera(
                 drawLine(Color(0x885918a4),a,b,8.dp.toPx())
                 drawLine(Color(0xffdc90ff),a,b,2.5.dp.toPx())
             }}
-            points.filterNotNull().forEach{
+            points.forEachIndexed{ i, it -> if(it!=null){
                 drawCircle(Color(0xff9f23fa),5.dp.toPx(),it)
-                drawCircle(Color.White,3.dp.toPx(),it)
+                drawCircle(if(side[i] in warnings)Color(0xffff3048) else Color.White,4.dp.toPx(),it)
+            }
             }
             }
         }
@@ -113,6 +115,8 @@ internal fun LivePoseCamera(
                             val mappedWidth = if (rotation == 90 || rotation == 270) height else width
                             val mappedHeight = if (rotation == 90 || rotation == 270) width else height
                             val timestamp = proxy.imageInfo.timestamp / 1_000_000L
+                            val y=proxy.planes[0].buffer.duplicate()
+                            val dark=(0 until 96).sumOf{ y.get((it.toLong()*y.limit()/96).toInt()).toInt() and 255 } < 96*42
                             val input = InputImage.fromMediaImage(mediaImage, rotation)
                             detector.process(input)
                                 .addOnSuccessListener(mainExecutor) { pose ->
@@ -120,7 +124,10 @@ internal fun LivePoseCamera(
                                     if (active.get() && now - lastPublished.get() >= 90L) {
                                         lastPublished.set(now)
                                         val frame = PoseFrameMapper.fromPose(pose, mappedWidth, mappedHeight, timestamp)
-                                        val feedback = tracker.update(frame,mappedWidth.toFloat()/mappedHeight)
+                                        val measured=tracker.update(if(dark)frame.copy(points=emptyMap()) else frame,mappedWidth.toFloat()/mappedHeight)
+                                        val feedback=if(!dark)measured else measured.copy(feedback=listOf(
+                                            FormFeedback("Low light","Increase lighting and check the camera angle.",FeedbackSeverity.CAUTION)))
+                                        warnings=feedback.warnings
                                         overlay=frame to (mappedWidth.toFloat()/mappedHeight)
                                         currentOnAnalysis(feedback)
                                     }

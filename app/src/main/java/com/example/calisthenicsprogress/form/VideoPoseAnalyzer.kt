@@ -13,7 +13,7 @@ import kotlinx.coroutines.ensureActive
 
 /** Samples a bounded number of frames locally; the video itself is never uploaded or copied elsewhere. */
 object VideoPoseAnalyzer {
-    internal suspend fun analyze(context: Context, uri: Uri, check:Check): FormAnalysis = withContext(Dispatchers.IO) {
+    internal suspend fun analyze(context: Context, uri: Uri, check:Check, replay:MutableList<PoseFrame>): FormAnalysis = withContext(Dispatchers.IO) {
         val retriever = MediaMetadataRetriever()
         val detector = PoseDetection.getClient(
             PoseDetectorOptions.Builder()
@@ -32,7 +32,9 @@ object VideoPoseAnalyzer {
             val tracker=Motion(check)
             val analyses = sampleTimes.mapNotNull { timeMs ->
                 ensureActive()
-                val bitmap = retriever.getFrameAtTime(
+                val bitmap = if(android.os.Build.VERSION.SDK_INT>=27) retriever.getScaledFrameAtTime(
+                    timeMs * 1000L,MediaMetadataRetriever.OPTION_CLOSEST,720,720
+                ) else retriever.getFrameAtTime(
                     timeMs * 1_000L,
                     MediaMetadataRetriever.OPTION_CLOSEST
                 ) ?: return@mapNotNull null
@@ -40,6 +42,7 @@ object VideoPoseAnalyzer {
                     val image = InputImage.fromBitmap(bitmap, 0)
                     val pose = Tasks.await(detector.process(image))
                     val frame = PoseFrameMapper.fromPose(pose, bitmap.width, bitmap.height, timeMs)
+                    replay.add(frame)
                     tracker.update(frame,bitmap.width.toFloat()/bitmap.height)
                 } finally {
                     bitmap.recycle()
