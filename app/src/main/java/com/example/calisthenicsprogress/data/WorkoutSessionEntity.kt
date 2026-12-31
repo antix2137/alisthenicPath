@@ -13,7 +13,7 @@ data class WorkoutSessionEntity(
     val startedAtEpochMillis: Long,
     val completedAtEpochMillis: Long,
     val plannedDurationMinutes: Int,
-    /** Comma-separated stable skill IDs completed during this session. */
+    /** Exercises with at least one completed set. This list never grants mastery or XP. */
     val completedSkillIds: String,
     @ColumnInfo(defaultValue = "0") val completedFully: Boolean = false
 )

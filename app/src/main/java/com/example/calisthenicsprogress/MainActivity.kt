@@ -501,11 +501,23 @@ internal class SessionState : androidx.lifecycle.ViewModel() {
     var until by mutableLongStateOf(0L)
     var paused by mutableIntStateOf(0)
     var duration by mutableIntStateOf(0)
-    fun left()=if(paused>0)paused else ((until-android.os.SystemClock.elapsedRealtime()+999)/1000).coerceAtLeast(0).toInt()
-    fun rest(value:Int) {
+    fun left(now:Long=android.os.SystemClock.elapsedRealtime())=
+        if(paused>0) paused else ((until-now+999)/1000).coerceAtLeast(0).toInt()
+    fun rest(value:Int, now:Long=android.os.SystemClock.elapsedRealtime()) {
         paused=0
         duration=value
-        until=android.os.SystemClock.elapsedRealtime()+value*1000L
+        until=now+value*1000L
+    }
+    fun togglePause(now:Long=android.os.SystemClock.elapsedRealtime()) {
+        if(paused>0){
+            until=now+paused*1000L
+            paused=0
+        } else paused=left(now)
+    }
+    fun extendRest(now:Long=android.os.SystemClock.elapsedRealtime()){
+        if(left(now)==0) return rest(30,now)
+        duration+=30
+        if(paused>0) paused+=30 else until+=30_000L
     }
     fun reset(){generated=null;completedSets.clear();index=0;rest(0)}
 }
@@ -650,8 +662,7 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                         Label(if(session.paused>0)"Paused" else if(seconds>0)"Rest" else "Ready",size=13)
                         Label("%02d:%02d".format(seconds/60,seconds%60),size=23,heavy=true)
                         if(seconds>0) IconButton(onClick={
-                            if(session.paused>0){session.until=android.os.SystemClock.elapsedRealtime()+session.paused*1000L;session.paused=0}
-                            else session.paused=session.left()
+                            session.togglePause()
                         },modifier=Modifier.size(38.dp)){
                             Icon(if(session.paused>0)Icons.Outlined.PlayArrow else Icons.Outlined.Pause,if(session.paused>0)"Resume" else "Pause")
                         }
@@ -670,7 +681,8 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                         }
                     }
                     Action("Skip rest",Modifier.fillMaxWidth(),Icons.Outlined.SkipNext,primary=false,enabled=seconds>0){session.rest(0);seconds=0}
-                    TextButton({session.rest(session.left()+30);seconds=session.left()},Modifier.align(Alignment.CenterHorizontally)){Text(words("+30s"))}
+                    TextButton({session.extendRest();seconds=session.left()},Modifier.align(Alignment.CenterHorizontally),
+                        enabled=!saving && !allSetsDone){Text(words("+30s"))}
                 }
             }
             Pane {
@@ -699,21 +711,29 @@ private fun WorkoutScreen(exercises:List<Exercise>,progress:Map<String,UserProgr
                     }){Text(ex.name)}}
                 }
             },confirmButton={TextButton({replace=false}){Text(words("Cancel"))}})
+            val anySets=list.any{(completedSets[it.skillId]?:0)>0}
             fun save(){
                 if(saving)return
+                val record=workout.record(completedSets,session.startedAt,System.currentTimeMillis()) ?: return
+                val sets=completedSets.values.sum()
                 saving=true
-                val completedIds=list.filter{(completedSets[it.skillId]?:0)>=it.sets}.map{it.skillId}
                 scope.launch {
                     try {
-                        progressionRepository.saveSession(WorkoutSessionEntity(workout.id,workout.title,session.startedAt,System.currentTimeMillis(),
-                            workout.plannedDurationMinutes,completedIds.joinToString(","),allSetsDone))
-                        summary=(if(allSetsDone)"VICTORY  ·  +20 XP" else "Partial")+"\n${completedSets.values.sum()} sets  ·  ${timeLabel((System.currentTimeMillis()-session.startedAt)/1000)}"
+                        progressionRepository.saveSession(record)
+                        val elapsed=(record.completedAtEpochMillis-record.startedAtEpochMillis)/1000
+                        summary=(if(record.completedFully)"VICTORY  ·  +20 XP" else words("Partial"))+
+                            "\n"+setCountLabel(sets,Style.pl)+"  ·  "+timeLabel(elapsed)
                         session.reset()
+                    } catch(cancelled:kotlinx.coroutines.CancellationException){
+                        throw cancelled
+                    } catch(_:Exception){
+                        Toast.makeText(context,words("Save failed. Your sets are still here."),Toast.LENGTH_LONG).show()
                     } finally {saving=false}
                 }
             }
             Action(if(allSetsDone)"Finish workout" else "Save partial workout",Modifier.fillMaxWidth(),Icons.Outlined.Check,
-                primary=allSetsDone,enabled=!saving){save()}
+                primary=allSetsDone,enabled=!saving && anySets){save()}
+            if(!anySets)Label("Complete a set to save this workout.",size=12,color=Mist)
             Action("Stop",Modifier.fillMaxWidth(),Icons.Outlined.Stop,primary=false,danger=true,enabled=!saving){stop=true}
             if(stop) AlertDialog(onDismissRequest={stop=false},title={Text(words("Discard session?"))},
                 text={Text(words("Unsaved sets will be lost. To keep this session, return and save it."))},

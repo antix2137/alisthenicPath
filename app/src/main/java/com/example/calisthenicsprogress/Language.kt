@@ -132,6 +132,9 @@ internal fun polski(s:String):String=when(s.trim()){
     "Replace" -> "Zamień"
     "Saved" -> "Zapisano"
     "Workout saved" -> "Zapisano trening"
+    "Complete a set to save this workout." -> "Ukończ serię, aby zapisać trening."
+    "Save failed. Your sets are still here." -> "Zapis się nie udał. Twoje serie są nadal na ekranie."
+    "Partial" -> "Trening częściowy"
     "Week" -> "Tydzień"
     "Month" -> "Miesiąc"
     "Year" -> "Rok"
@@ -226,6 +229,7 @@ internal fun polski(s:String):String=when(s.trim()){
             .replace("Pose confidence","Pewność detekcji").replace("Limited visibility","Słaba widoczność")
             .replace("Warm-up","Rozgrzewka").replace("Cool-down","Schłodzenie").replace(" sets"," serie")
             .replace(" controlled reps per side"," powtórzeń na stronę").replace(" comfortable reps"," powtórzeń")
+            .replace(" sec per side, comfortable hold"," s na stronę, wygodna pozycja")
             .replace(" sec, comfortable hold"," s, wygodna pozycja").replace(" unlocked"," odblokowanych")
             .replace("Practice only","Tylko ćwiczenie").replace("Missing ·","Brakuje ·")
     }
