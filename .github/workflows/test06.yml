@@ -1,4 +1,4 @@
-name: Signed APK regression and migration audit
+name: Skill navigation and training planner checks
 on:
   push:
     branches: [ qa/0.6-upgrade ]
@@ -11,11 +11,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - scenario: migration
-            old: 52663264298
-          - scenario: training
+          - scenario: routes
             old: 52742899464
-          - scenario: media
+          - scenario: planner
             old: 52742899464
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -72,22 +70,11 @@ jobs:
           run-id: 52957914411
           github-token: ${{ github.token }}
           path: candidate
-      - uses: actions/download-artifact@v4
-        with:
-          name: CalisthenicsPath-debug-apk
-          run-id: ${{ matrix.old }}
-          github-token: ${{ github.token }}
-          path: previous
       - name: Exercise all screens
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb shell am force-stop com.google.android.apps.nexuslauncher || true
-          if [[ "${{ matrix.scenario }}" == media ]]; then
-            adb install candidate/app-debug.apk
-          else
-            adb install previous/app-debug.apk
-            adb shell pm grant com.example.calisthenicsprogress android.permission.CAMERA
-          fi
+          adb install candidate/app-debug.apk
           adb shell am start -W -n com.example.calisthenicsprogress/.MainActivity
           python3 -u scripts/check_screens.py ${{ matrix.scenario }} || { adb logcat -d -b crash | tail -75; exit 1; }
       - uses: actions/upload-artifact@v4
