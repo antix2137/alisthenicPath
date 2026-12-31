@@ -143,4 +143,30 @@ class MotionTest {
         m.update(pose(400,true).copy(points=pose(400,true).points+(Joint.LEFT_HIP to pt(48,68))),1f)
         assertEquals(0,m.update(pose(800),1f).repetitionCount)
     }
+
+    @Test fun noProfileCombinesDisconnectedFramesIntoCredit() {
+        for (c in Checks.all.values) {
+            for (step in listOf(0L, 1200L)) {
+                val m=Motion(c)
+                for(i in 0..6){
+                    val result=m.update(sample(c,step*i,i in 2..4),1f)
+                    assertEquals(c.id,0,result.repetitionCount)
+                    assertEquals(c.id,0L,result.holdMs)
+                    assertEquals(c.id,0L,result.totalHoldMs)
+                }
+            }
+        }
+    }
+
+    @Test fun invalidScaleAndOffScreenJointsNeverStartTracking(){
+        for(c in Checks.all.values) {
+            val m=Motion(c)
+            val frame=sample(c,100,false)
+            for(aspect in listOf(Float.NaN,0f,-1f,Float.POSITIVE_INFINITY)){
+                assertFalse(c.id,m.update(frame,aspect).isUsable)
+            }
+            val outside=frame.copy(points=frame.points.mapValues{it.value.copy(y=1.1f)},timestampMs=500L)
+            assertFalse(c.id,m.update(outside,1f).isUsable)
+        }
+    }
 }

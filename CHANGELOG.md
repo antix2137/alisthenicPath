@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2 · signed test build
+
+- Require at least one set to save a workout. A single completed set counts towards daily activity. Only a fully completed workout earns completion XP.
+- Keep a paused break paused when adding 30 seconds. Preserve the running deadline when extending a break.
+- Show hold times per side and handle a failed workout save without clearing the session.
+- Test all 125 entries, camera profile prerequisites, timing gaps, workout generation and partial sessions.
+
 ## 0.6.1 · signed test build
 
 - Pan and pinch the skill tree without measuring every visible skill name again. Links reuse their curves and the map prepares nearby tiles before they enter view.

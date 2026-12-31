@@ -1,4 +1,4 @@
-name: Zero-set, timer and recorded video checks
+name: Signed APK regression and migration audit
 on:
   push:
     branches: [ qa/0.6-upgrade ]
@@ -7,6 +7,16 @@ permissions:
   actions: read
 jobs:
   screens:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scenario: migration
+            old: 52663264298
+          - scenario: training
+            old: 52742899464
+          - scenario: media
+            old: 52742899464
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -50,7 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in {1..110}; do
-            result=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/52742899464 --jq .conclusion)
+            result=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/52957914411 --jq .conclusion)
             if [[ "$result" == success ]]; then exit 0; fi
             if [[ "$result" == failure ]]; then exit 1; fi
             sleep 5
@@ -59,26 +69,30 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: CalisthenicsPath-debug-apk
-          run-id: 52742899464
+          run-id: 52957914411
           github-token: ${{ github.token }}
           path: candidate
       - uses: actions/download-artifact@v4
         with:
           name: CalisthenicsPath-debug-apk
-          run-id: 52742899464
+          run-id: ${{ matrix.old }}
           github-token: ${{ github.token }}
           path: previous
       - name: Exercise all screens
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb shell am force-stop com.google.android.apps.nexuslauncher || true
-          adb install candidate/app-debug.apk
-          adb shell pm grant com.example.calisthenicsprogress android.permission.CAMERA
+          if [[ "${{ matrix.scenario }}" == media ]]; then
+            adb install candidate/app-debug.apk
+          else
+            adb install previous/app-debug.apk
+            adb shell pm grant com.example.calisthenicsprogress android.permission.CAMERA
+          fi
           adb shell am start -W -n com.example.calisthenicsprogress/.MainActivity
-          python3 scripts/check_screens.py || { adb logcat -d -b crash | tail -75; exit 1; }
+          python3 -u scripts/check_screens.py ${{ matrix.scenario }} || { adb logcat -d -b crash | tail -75; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Screens
+          name: Screens-${{ matrix.scenario }}
           path: snapshots/
           retention-days: 3

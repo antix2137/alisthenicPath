@@ -1,4 +1,4 @@
-# Calisthenics Path 0.6.1
+# Calisthenics Path 0.6.2
 
 Calisthenics Path is an offline-first Android app for tracking calisthenics skills, planning workouts and reviewing training progress.
 
@@ -54,6 +54,6 @@ Training works offline. Optional Google sign-in merges skills, results, workout 
 
 ## Version
 
-- Version name 0.6.1
-- Version code 9
+- Version name 0.6.2
+- Version code 10
 - Android 8.0 (API 26) and above

@@ -130,7 +130,8 @@ object WorkoutGenerator {
     }
 
     fun starterWorkLabel(unit: String): String = when (unit.lowercase()) {
-        "seconds_per_side", "seconds_per_leg", "seconds", "second", "sec", "hold_seconds" -> "2 sets · 10–20 sec, comfortable hold"
+        "seconds_per_side", "seconds_per_leg" -> "2 sets · 10–20 sec per side, comfortable hold"
+        "seconds", "second", "sec", "hold_seconds" -> "2 sets · 10–20 sec, comfortable hold"
         "per_leg", "per_side" -> "2 sets · 4–6 controlled reps per side"
         else -> "2 sets · 5–8 comfortable reps"
     }
