@@ -1,4 +1,4 @@
-name: Skill map performance and upgrade
+name: Signed APK regression and migration audit
 on:
   push:
     branches: [ qa/0.6-upgrade ]
@@ -65,10 +65,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: CalisthenicsPath-debug-apk
-          run-id: 52737824363
+          run-id: 52663264298
           github-token: ${{ github.token }}
           path: previous
-      - name: Compare the same gestures on both signed APKs
+      - name: Exercise all screens
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb shell am force-stop com.google.android.apps.nexuslauncher || true

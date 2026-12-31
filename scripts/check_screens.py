@@ -27,85 +27,116 @@ def tap(label,click=True):
         time.sleep(1)
     shot("failure")
     raise AssertionError('Could not find '+label)
-import os, json, statistics, math
-pkg='com.example.calisthenicsprogress'
-def coords(label):
-    for _ in range(4):
-        try:
-            adb('shell','uiautomator','dump','/sdcard/window.xml')
-            root=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
-            for el in root.iter('node'):
-                if label in (el.get('text','').strip(),el.get('content-desc','').strip()):
-                    a,b,c,d=map(int,re.findall(r'\d+',el.get('bounds')))
-                    return str((a+c)//2)+' '+str((b+d)//2)
-        except (ET.ParseError,sp.CalledProcessError):pass
-    raise AssertionError('No control '+label)
-def capture(prefix,commands):
-    time.sleep(.8)
-    adb('shell','dumpsys','gfxinfo',pkg,'reset')
-    adb('shell',commands)
-    time.sleep(1.0)
-    txt=adb('shell','dumpsys','gfxinfo',pkg,'framestats').decode()
-    open('snapshots/'+prefix+'.txt','w').write(txt)
-    frames=[]
-    header=None
-    for line in txt.splitlines():
-        if line.startswith("Flags,") and "IntendedVsync" in line:
-            header=line.strip(',').split(',')
-        elif header and re.match(r'^0,\d+,',line):
-            cols=dict(zip(header,map(int,line.strip(',').split(','))))
-            if cols.get('FrameCompleted',0) <= cols['IntendedVsync'] or cols['FrameCompleted']>=2**62:continue
-            frames.append({k: (cols[b]-cols[a])/1e6 for k,a,b in [
-                ('endToEnd','IntendedVsync','FrameCompleted'),
-                ('ui','HandleInputStart','SyncQueued'),
-                ('draw','DrawStart','SyncQueued')]})
-    if not frames: return dict(frames=0),[]
-    def describe(k):
-        nums=sorted(f[k] for f in frames)
-        return [round(statistics.median(nums),2),round(nums[math.ceil(.9*len(nums))-1],2)]
-    out=dict(frames=len(frames),median_p90_ms={k:describe(k) for k in frames[0]})
-    print(prefix,out,flush=True)
-    return out,frames
-
-def test(version):
-    tap('Skills')
-    time.sleep(2)
-    tap('Wall Push-up',False)
-    shot(version+'-start')
-    plus,minus,reset=[coords(label) for label in ('Zoom in','Zoom out','Reset view')]
-    pan='input swipe 530 1410 530 625 1100; sleep 0.4; input swipe 530 675 530 1410 1100; sleep 0.4'
-    zoom='; sleep 0.5; '.join(['input tap '+xy for xy in [plus,plus,minus,minus,reset]])
-    adb('shell',pan+'; input tap '+reset+'; '+zoom)
-    report={}
-    for i in [1,2]:
-        tag=version+'-pan-'+str(i)
-        report[tag]=capture(tag,pan+'; '+pan)
-        adb('shell','input tap '+reset)
-        tag=version+'-zoom-'+str(i)
-        report[tag]=capture(tag,zoom+'; sleep 0.4; '+zoom)
-    open('snapshots/'+version+'.json','w').write(json.dumps(report))
-    adb('shell','input swipe 530 1410 530 625 900')
-    shot(version+'-pan')
-    adb('shell','input tap '+reset+'; sleep 0.6; input tap '+plus)
-    shot(version+'-zoom')
-    tap('Wall Push-up')
-    tap('Verify with AI',False)
-    shot(version+'-detail')
-    tap('Close')
-    tap('Reset view')
-    tap('Minimap')
-    shot(version+'-mini')
-    tap('Minimap')
-    for branch in ['Pull','Core','Legs','Push']:
-        tap(branch)
-        shot(version+'-'+branch)
-    tap('Wall Push-up',False)
-    print('PASS map interactions '+version,flush=True)
+def missing(*labels):
+    adb('shell','uiautomator','dump','/sdcard/window.xml')
+    xml=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
+    actual={n.get('text','') for n in xml.iter('node')}
+    assert actual.isdisjoint(labels),actual.intersection(labels)
 time.sleep(6)
-tap('Get started')
-test('060')
+tap('Skills')
+tap('Wall Push-up')
+tap('I can do this')
+tap('1 / 33 mastered',False)
+shot('00-before')
+pkg='com.example.calisthenicsprogress'
 adb('shell','am','force-stop',pkg)
 sp.run(['adb','install','-r','candidate/app-debug.apk'],check=True,timeout=60)
 adb('shell','am','start','-W','-n',pkg+'/.MainActivity')
-time.sleep(4)
-test('061')
+time.sleep(3)
+shot('00-welcome')
+tap('Get started')
+tap('Start workout',False)
+shot('01-home')
+tap('Skills')
+tap('1 / 33 mastered',False)
+shot('02-map')
+tap('Minimap')
+shot('02-minimap')
+tap('Minimap')
+tap('Search skills')
+shot('02-search')
+tap('Close')
+tap('Wall Push-up')
+shot('03-legacy')
+missing('I can do this','Reconfirm','Log result')
+tap('Muscles · 3D')
+adb('shell','input','swipe','535','1550','535','890','350')
+shot('03-anatomy')
+adb('shell','input','swipe','535','850','535','1620','370')
+tap('Verify with AI')
+shot('04-form')
+tap('Recorded')
+tap('Choose video',False)
+shot('05-recorded')
+tap('Live')
+tap('Start camera')
+time.sleep(6)
+shot('06-live')
+tap('Stop')
+tap('Stats')
+shot('07-stats')
+tap('Profile')
+shot('08-profile')
+tap('Personalization')
+shot('09-settings')
+tap('Polski')
+shot('09-polish')
+tap('English')
+tap('Home')
+tap('Start workout')
+shot('10-start')
+tap('Build my workout')
+tap('Complete set')
+tap('Pause')
+shot('11-timer')
+tap('Skip rest')
+tap('Complete set')
+tap('Save partial workout')
+shot('12-result')
+tap('Close')
+tap('Build my workout',False)
+tap('Home')
+shot('13-back')
+tap('Start workout')
+tap('Calendar')
+adb('shell','input','swipe','490','1600','490','510','350')
+shot('14-calendar')
+tap('Home')
+adb('shell','am','force-stop',pkg)
+adb('shell','svc','wifi','disable')
+adb('shell','svc','data','disable')
+adb('shell','am','start','-W','-n',pkg+'/.MainActivity')
+time.sleep(3)
+tap('Skills')
+tap('1 / 33 mastered',False)
+shot('15-offline')
+tap('Stats')
+shot('16-offline-stats')
+tap('Profile')
+shot('17-offline-profile')
+adb('shell','svc','wifi','enable')
+adb('shell','svc','data','enable')
+for name in ['gfxinfo','meminfo']:
+    open('snapshots/'+name+'.txt','wb').write(adb('shell','dumpsys',name,pkg))
+import sqlite3,tempfile,os
+adb('shell','am','force-stop',pkg)
+with tempfile.TemporaryDirectory() as folder:
+    db='calisthenics-progress.db'
+    for f in adb('shell','run-as',pkg,'ls','databases').decode().split():
+        if f in (db,db+'-wal'):
+            open(os.path.join(folder,f),'wb').write(adb('exec-out','run-as',pkg,'cat','databases/'+f))
+    con=sqlite3.connect(os.path.join(folder,db))
+    val=lambda q:con.execute(q).fetchone()[0]
+    assert val("PRAGMA integrity_check")=="ok"
+    assert val("PRAGMA user_version")==7
+    xp=val("select totalXp from account_progress")
+    print("xp",xp,"xp events",con.execute("select eventKey,amount from xp_events").fetchall())
+    print("sessions",con.execute("select completedSkillIds,completedFully from workout_sessions").fetchall())
+    assert val("select count(*) from user_progress where mastered=1")==1
+    assert val("select count(*) from workout_sessions where completedFully=0")==1
+    assert val("select count(*) from achievement_unlocks")>=1
+    assert val("select sum(amount) from xp_events")==xp
+    assert xp>=150
+crashes=adb('logcat','-d','-b','crash').decode()
+assert pkg not in crashes
+print('PASS upgrade, AI-only actions, language, map, camera, workout, stats, offline, storage integrity, XP and achievements')
