@@ -1,4 +1,4 @@
-name: Signed APK regression and migration audit
+name: Zero-set, timer and recorded video checks
 on:
   push:
     branches: [ qa/0.6-upgrade ]
@@ -65,14 +65,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: CalisthenicsPath-debug-apk
-          run-id: 52663264298
+          run-id: 52742899464
           github-token: ${{ github.token }}
           path: previous
       - name: Exercise all screens
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb shell am force-stop com.google.android.apps.nexuslauncher || true
-          adb install previous/app-debug.apk
+          adb install candidate/app-debug.apk
           adb shell pm grant com.example.calisthenicsprogress android.permission.CAMERA
           adb shell am start -W -n com.example.calisthenicsprogress/.MainActivity
           python3 scripts/check_screens.py || { adb logcat -d -b crash | tail -75; exit 1; }
